@@ -2,7 +2,8 @@ namespace Cozmos.Library.Speech
 {
     /// <summary>
     /// Makes the sound for each chirp. To change one, or add your own, edit the notes in GetNotes.
-    /// Rising notes sound happy or curious, falling ones sad, and low rough ones angry.
+    /// Rising notes sound happy or curious, falling ones sad, and short,
+    /// steeply falling ones angry. His small speaker can hardly play anything below about 400 Hz.
     /// </summary>
     public static class ChirpMaker
     {
@@ -32,7 +33,7 @@ namespace Cozmos.Library.Speech
                 case Chirp.Sad:
                     return new[] { new Note(800, 600, 300), Pause(60), new Note(600, 350, 500) };
                 case Chirp.Angry:
-                    return new[] { new Note(300, 220, 120), Pause(30), new Note(320, 200, 120), Pause(30), new Note(340, 160, 280) };
+                    return new[] { new Note(900, 500, 90), Pause(25), new Note(900, 500, 90), Pause(25), new Note(1000, 450, 260) };
                 case Chirp.Surprised:
                     return new[] { new Note(600, 2000, 160), new Note(2000, 1700, 120) };
                 case Chirp.Curious:

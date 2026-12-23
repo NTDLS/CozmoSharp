@@ -108,7 +108,7 @@ The last 500 events are kept until the API stops.
 comes at once, and an event of the kind `Finished` follows. `GET /jobs/{id}` works too.
 
 **Leaving early:** if a program goes away while it waits for a move, Cozmo stops. A background move
-runs to its end, unless `/stop` is called.
+runs to its end, unless `/stop` is called. If the API itself crashes, he keeps going for about 5 seconds.
 
 ## Errors
 

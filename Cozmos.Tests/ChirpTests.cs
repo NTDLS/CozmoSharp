@@ -17,5 +17,19 @@ namespace Cozmos.Tests
                 Assert.IsLessThan(0.05f, Math.Abs(samples[^1]), $"{chirp} ends with a click");
             }
         }
+
+        [TestMethod]
+        public void NoChirpIsTooLowForHisSpeaker()
+        {
+            foreach (Chirp chirp in Enum.GetValues<Chirp>())
+            {
+                foreach (Note note in ChirpMaker.GetNotes(chirp))
+                {
+                    // A pause has no pitch. A note may end lower, as long as part of it is higher.
+                    float highest = Math.Max(note.StartHz, note.EndHz);
+                    Assert.IsTrue(highest == 0 || highest >= 450, $"{chirp} has a note of only {highest} Hz");
+                }
+            }
+        }
     }
 }

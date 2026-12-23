@@ -110,13 +110,14 @@ namespace Cozmos.Library.Reactions
                     };
 
                 case Reaction.ShakeHead:
+                    // His eyes swing too, so that it also shows on his charger, where he keeps his wheels still.
                     return new[]
                     {
-                        new ReactionStep { Chirp = Chirp.No, Head = 5, TurnTo = 15, Seconds = 0.55f },
-                        new ReactionStep { TurnTo = -15, Seconds = 0.85f },
-                        new ReactionStep { TurnTo = 15, Seconds = 0.85f },
-                        new ReactionStep { TurnTo = -15, Seconds = 0.85f },
-                        new ReactionStep { TurnTo = 0, Seconds = 0.8f }
+                        new ReactionStep { Chirp = Chirp.No, Head = 5, TurnTo = 15, Look = (12, 0), Seconds = 0.55f },
+                        new ReactionStep { TurnTo = -15, Look = (-12, 0), Seconds = 0.85f },
+                        new ReactionStep { TurnTo = 15, Look = (12, 0), Seconds = 0.85f },
+                        new ReactionStep { TurnTo = -15, Look = (-12, 0), Seconds = 0.85f },
+                        new ReactionStep { TurnTo = 0, Look = (0, 0), Seconds = 0.8f }
                     };
 
                 case Reaction.HappyWiggle:

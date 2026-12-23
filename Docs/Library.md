@@ -145,6 +145,8 @@ the first time if it is missing.
 - After a danger, he does not start again by himself.
 - **He cannot sense an edge behind him**, so he drives backward slowly. At an edge he may only back straight away from it.
 - **He cannot sense obstacles** at all.
+- **These checks run on the PC.** If the program crashes while he drives, or the Wi-Fi drops, he keeps going
+  for about 5 seconds before he stops by himself. We measured this while he turned.
 - On his charger, reactions leave out the wheels. `DriveDistance`, `Turn` and `Drive` do not.
 
 ## Making it your own

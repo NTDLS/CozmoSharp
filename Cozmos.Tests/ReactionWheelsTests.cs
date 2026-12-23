@@ -150,5 +150,16 @@ namespace Cozmos.Tests
             _reflexes.HandleSensors(_sensors);
             _reflexes.CheckTimeouts();
         }
+
+        [TestMethod]
+        public void EveryReactionShowsWithoutWheels()
+        {
+            foreach (Reaction reaction in Enum.GetValues<Reaction>())
+            {
+                bool shows = ReactionScripts.Get(reaction).Any(step =>
+                    step.Emotion != null || step.CloseEyes != null || step.Look != null || step.Arm != null || step.Lights != null);
+                Assert.IsTrue(shows, $"{reaction} does nothing you can see on his charger");
+            }
+        }
     }
 }

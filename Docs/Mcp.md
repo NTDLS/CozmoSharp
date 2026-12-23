@@ -85,7 +85,7 @@ do not wake the LLM up, so it has to be in a loop, or be sent a message.
 
 - **The LLM** calls `stop`.
 - **You** press Stop in the LLM's program. If the program cancels the call, Cozmo stops.
-- **A crash** of the LLM's program also stops him.
+- **A crash** of the LLM's program also stops him. If `Cozmos.Api` itself crashes, he keeps going for about 5 seconds.
 - **A background move** runs to its end unless `stop` is called. The longest one takes about half a minute.
 
 ## Good to know
