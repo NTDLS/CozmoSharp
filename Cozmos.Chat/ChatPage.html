@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<!-- Nothing the model writes can run or load anything: only this page's own script and style are allowed. -->
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'nonce-cozmo'; style-src 'unsafe-inline'; img-src data:">
+<style>
+    :root { color-scheme: light; }
+    [hidden] { display: none !important; }
+    body { font: 15px/1.5 "Segoe UI", sans-serif; color: #222; background: #fff; margin: 0; padding: 16px; }
+    .message { max-width: 800px; margin: 0 auto 16px; overflow-wrap: anywhere; }
+    .user .text { background: #e3f0fd; border-radius: 10px; padding: 8px 14px; margin-left: 15%; white-space: pre-wrap; }
+    .text > :first-child { margin-top: 0; }
+    .text > :last-child { margin-bottom: 0; }
+    details { color: #666; font-size: 13px; margin-bottom: 8px; }
+    summary { cursor: pointer; }
+    .details { border-left: 3px solid #ddd; padding-left: 10px; white-space: pre-wrap; }
+    .photo { display: block; max-width: 100%; border-radius: 6px; margin-top: 6px; }
+    .tool { margin-bottom: 8px; }
+    .note { color: #a05a00; font-size: 13px; }
+    pre { background: #f5f5f5; border-radius: 6px; padding: 10px; overflow-x: auto; }
+    code { font-family: Consolas, monospace; font-size: 14px; }
+    table { border-collapse: collapse; }
+    th, td { border: 1px solid #ccc; padding: 4px 10px; }
+    blockquote { border-left: 3px solid #ddd; margin-left: 0; padding-left: 12px; color: #555; }
+</style>
+</head>
+<body>
+<div id="messages"></div>
+<script nonce="cozmo">
+    const list = document.getElementById("messages");
+
+    function isAtBottom() {
+        return window.innerHeight + window.scrollY >= document.body.scrollHeight - 30;
+    }
+
+    function addMessage(role) {
+        const message = document.createElement("div");
+        message.className = "message " + role;
+        message.innerHTML =
+            '<details><summary></summary><div class="details"></div></details>' +
+            '<div class="text"></div><img class="photo"><div class="note"></div>';
+        list.append(message);
+        return message;
+    }
+
+    function fill(message, data) {
+        message.querySelector("details").hidden = data.title === "";
+        message.querySelector("summary").textContent = data.title;
+        message.querySelector(".details").textContent = data.details;
+        message.querySelector(".text").innerHTML = data.html;
+        message.querySelector(".photo").hidden = data.photo === "";
+        if (data.photo !== "") {
+            message.querySelector(".photo").src = data.photo;
+        }
+        message.querySelector(".note").textContent = data.note;
+        message.hidden = data.title === "" && data.html === "" && data.note === "";
+    }
+
+    // Everything comes from ChatPage.cs, as { action, role, title, details, html, photo, note }.
+    window.chrome.webview.addEventListener("message", event => {
+        const data = event.data;
+        // Only follow along if the user hasn't scrolled up to read something.
+        const follow = isAtBottom() || data.role === "user";
+
+        if (data.action === "clear") {
+            list.replaceChildren();
+        } else if (data.action === "add") {
+            fill(addMessage(data.role), data);
+        } else if (data.action === "update") {
+            fill(list.lastElementChild, data);
+        }
+
+        if (follow) {
+            window.scrollTo(0, document.body.scrollHeight);
+        }
+    });
+
+    // A photo only takes up room once it is loaded, so scroll again if that pushed the end out of view.
+    list.addEventListener("load", event => {
+        if (window.innerHeight + window.scrollY >= document.body.scrollHeight - event.target.height - 60) {
+            window.scrollTo(0, document.body.scrollHeight);
+        }
+    }, true);
+</script>
+</body>
+</html>

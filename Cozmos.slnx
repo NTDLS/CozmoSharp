@@ -1,5 +1,7 @@
 <Solution>
+  <Project Path="Cozmos.Agent/Cozmos.Agent.csproj" />
   <Project Path="Cozmos.Api/Cozmos.Api.csproj" />
+  <Project Path="Cozmos.Chat/Cozmos.Chat.csproj" />
   <Project Path="Cozmos.Library/Cozmos.Library.csproj" />
   <Project Path="Cozmos.Tests/Cozmos.Tests.csproj" />
   <Project Path="Cozmos.WinForms/Cozmos.WinForms.csproj" />

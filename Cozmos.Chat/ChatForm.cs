@@ -1,0 +1,453 @@
+using Cozmos.Agent;
+using Cozmos.Agent.Model;
+using Cozmos.Agent.Storage;
+using Cozmos.Agent.Tools;
+using Cozmos.Library;
+
+namespace Cozmos.Chat
+{
+    public partial class ChatForm : Form
+    {
+        private const int MaxTitleLength = 40;
+
+        private readonly CozmoDatabase _database;
+        private readonly string _webViewFolder;
+        private readonly ChatPage _page;
+        private readonly CozmoRobot _robot = new CozmoRobot();
+        private readonly ToolBox _tools;
+
+        /// <summary>The open conversation, or null for a new one that isn't saved yet.</summary>
+        private Conversation? _conversation;
+
+        /// <summary>The message that is being written, or the tool that is being used.</summary>
+        private ChatMessage? _unfinished;
+
+        /// <summary>What the user should still see when the reply is done, such as a problem.</summary>
+        private string _notice = "";
+
+        private byte[]? _shownJpeg;
+        private CancellationTokenSource? _stopReply;
+        private Task _sending = Task.CompletedTask;
+        private bool _isFillingLists;
+
+        /// <param name="webViewFolder">Where the WebView2 keeps its own files.</param>
+        public ChatForm(CozmoDatabase database, string webViewFolder)
+        {
+            InitializeComponent();
+            _database = database;
+            _webViewFolder = webViewFolder;
+            _page = new ChatPage(webView);
+            _tools = new ToolBox(new CozmoTools(_robot));
+        }
+
+        private bool IsReplying => _stopReply != null;
+
+        private async void ChatForm_Load(object? sender, EventArgs e)
+        {
+            SetControlsEnabled(false);
+            try
+            {
+                await _page.LoadAsync(_webViewFolder);
+            }
+            catch (Exception exception)
+            {
+                // Without the page there is nothing to work with, so say why and stop.
+                MessageBox.Show(this, $"The chat page can't be shown. Is Microsoft's WebView2 installed?\n\n{exception.Message}",
+                    Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Close();
+                return;
+            }
+
+            ShowPersonalities();
+            ShowSessions();
+            SetControlsEnabled(true);
+            OpenSession(sessionList.Items.Cast<Session>().FirstOrDefault());
+
+            if (!_database.GetModelSettings().IsComplete)
+            {
+                statusLabel.Text = "Click Settings to choose your model server.";
+            }
+        }
+
+        private async void ChatForm_FormClosing(object? sender, FormClosingEventArgs e)
+        {
+            if (IsReplying)
+            {
+                // Stop everything first and save what is there. Then close for real.
+                e.Cancel = true;
+                StopReply();
+                await _sending;
+                Close();
+            }
+        }
+
+        private void ChatForm_FormClosed(object? sender, FormClosedEventArgs e)
+        {
+            robotTimer.Stop();
+            _robot.Dispose();
+        }
+
+        // ---------------------------------------------------------------- Cozmo
+
+        private async void ConnectButton_Click(object? sender, EventArgs e)
+        {
+            // Both can take a few seconds, so they run in the background to keep the window alive.
+            connectButton.Enabled = false;
+            if (robotTimer.Enabled)
+            {
+                robotTimer.Stop();
+                await Task.Run(_robot.Disconnect);
+                ShowDisconnected();
+            }
+            else
+            {
+                robotLabel.Text = "Connecting...";
+                try
+                {
+                    await Task.Run(_robot.Connect);
+                    connectButton.Text = "Disconnect";
+                    robotTimer.Start();
+                }
+                catch (CozmoException exception)
+                {
+                    ShowDisconnected();
+                    statusLabel.Text = exception.Message;
+                }
+            }
+            connectButton.Enabled = true;
+        }
+
+        private void ShowDisconnected()
+        {
+            connectButton.Text = "Connect";
+            robotLabel.Text = "Not connected";
+            cameraPicture.Image = null;
+            _shownJpeg = null;
+        }
+
+        /// <summary>Shows what he sees, and how he is.</summary>
+        private void RobotTimer_Tick(object? sender, EventArgs e)
+        {
+            byte[]? jpeg = _robot.LatestJpeg;
+            if (jpeg != null && jpeg != _shownJpeg)
+            {
+                _shownJpeg = jpeg;
+                Image? oldImage = cameraPicture.Image;
+                cameraPicture.Image = Image.FromStream(new MemoryStream(jpeg));
+                oldImage?.Dispose();
+            }
+            robotLabel.Text = DescribeRobot();
+        }
+
+        private string DescribeRobot()
+        {
+            SensorState? sensors = _robot.Sensors;
+            if (_robot.IsReconnecting || !_robot.IsConnected || sensors == null)
+            {
+                return "Contact lost. Reconnecting...";
+            }
+
+            string battery = $"{sensors.BatteryVolts:F2} V" + (_robot.IsBatteryLow ? ", LOW" : "");
+            string hazards = string.Join(", ", _robot.GetHazards().Select(HazardText.Describe));
+            return hazards == "" ? battery : $"{battery}\n{hazards}";
+        }
+
+        // ---------------------------------------------------------------- Sessions
+
+        private void ShowSessions()
+        {
+            _isFillingLists = true;
+            sessionList.DataSource = _database.GetSessions();
+            sessionList.DisplayMember = nameof(Session.Title);
+            SelectOpenSession();
+            _isFillingLists = false;
+        }
+
+        private void SelectOpenSession()
+        {
+            sessionList.SelectedIndex = sessionList.Items.Cast<Session>().ToList()
+                .FindIndex(session => session.Id == _conversation?.Session.Id);
+        }
+
+        private void SessionList_SelectedIndexChanged(object? sender, EventArgs e)
+        {
+            if (!_isFillingLists && sessionList.SelectedItem is Session session)
+            {
+                OpenSession(session);
+            }
+        }
+
+        private void NewButton_Click(object? sender, EventArgs e)
+        {
+            OpenSession(null);
+        }
+
+        /// <summary>Opens a session, or starts a new one that is saved with its first message.</summary>
+        private void OpenSession(Session? session)
+        {
+            _conversation = session == null ? null : CreateConversation(session);
+            _page.Show(_conversation?.Messages ?? []);
+
+            _isFillingLists = true;
+            SelectOpenSession();
+            if (session != null)
+            {
+                personalityList.SelectedValue = session.PersonalityId;
+            }
+            _isFillingLists = false;
+
+            renameButton.Enabled = session != null;
+            deleteButton.Enabled = session != null;
+            ShowTokenCount();
+            messageTextBox.Focus();
+        }
+
+        private Conversation CreateConversation(Session session)
+        {
+            Conversation conversation = new Conversation(_database, session, _tools);
+            conversation.MessageStarted += StartMessage;
+            conversation.MessageFinished += FinishMessage;
+            conversation.StatusChanged += ShowNotice;
+            return conversation;
+        }
+
+        private void RenameButton_Click(object? sender, EventArgs e)
+        {
+            using RenameForm form = new RenameForm(_conversation!.Session.Title);
+            if (form.ShowDialog(this) == DialogResult.OK)
+            {
+                _conversation.Session.Title = form.NewName;
+                _database.SaveSession(_conversation.Session);
+                ShowSessions();
+            }
+        }
+
+        private void DeleteButton_Click(object? sender, EventArgs e)
+        {
+            Session session = _conversation!.Session;
+            DialogResult answer = MessageBox.Show(this, $"Delete \"{session.Title}\"? This can't be undone.",
+                "Delete chat", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
+            if (answer == DialogResult.Yes)
+            {
+                _database.DeleteSession(session.Id);
+                _conversation = null;
+                ShowSessions();
+                OpenSession(null);
+            }
+        }
+
+        // ---------------------------------------------------------------- Personalities and settings
+
+        private void ShowPersonalities()
+        {
+            _isFillingLists = true;
+            object? selected = personalityList.SelectedValue;
+            personalityList.DisplayMember = nameof(Personality.Name);
+            personalityList.ValueMember = nameof(Personality.Id);
+            personalityList.DataSource = _database.GetPersonalities();
+            if (selected != null)
+            {
+                personalityList.SelectedValue = selected;
+            }
+            if (personalityList.SelectedIndex < 0)
+            {
+                personalityList.SelectedIndex = 0;  // the selected one was deleted
+            }
+            _isFillingLists = false;
+        }
+
+        private void PersonalityList_SelectedIndexChanged(object? sender, EventArgs e)
+        {
+            if (!_isFillingLists && _conversation != null)
+            {
+                _conversation.Session.PersonalityId = (int)personalityList.SelectedValue!;
+                _database.SaveSession(_conversation.Session);
+            }
+        }
+
+        private void PersonalitiesButton_Click(object? sender, EventArgs e)
+        {
+            using PersonalitiesForm form = new PersonalitiesForm(_database);
+            form.ShowDialog(this);
+
+            // The personality of the open session may have been deleted, so read everything again.
+            ShowPersonalities();
+            ShowSessions();
+            OpenSession(sessionList.SelectedItem as Session);
+        }
+
+        private void SettingsButton_Click(object? sender, EventArgs e)
+        {
+            string prompt = _database.GetUtilityPrompt(CozmoDatabase.CompactionPrompt);
+            using SettingsForm form = new SettingsForm(_database.GetModelSettings(), prompt);
+            if (form.ShowDialog(this) == DialogResult.OK)
+            {
+                _database.SaveUtilityPrompt(CozmoDatabase.CompactionPrompt, form.CompactionPrompt);
+                _database.SaveModelSettings(form.Settings);
+                ShowTokenCount();
+            }
+        }
+
+        // ---------------------------------------------------------------- Chatting
+
+        private void MessageTextBox_KeyDown(object? sender, KeyEventArgs e)
+        {
+            // Enter sends the message, and Shift+Enter starts a new line.
+            if (e.KeyCode == Keys.Enter && !e.Shift)
+            {
+                e.SuppressKeyPress = true;
+                if (!IsReplying)
+                {
+                    StartSending();
+                }
+            }
+        }
+
+        private void SendButton_Click(object? sender, EventArgs e)
+        {
+            if (IsReplying)
+            {
+                StopReply();
+            }
+            else
+            {
+                StartSending();
+            }
+        }
+
+        /// <summary>Stops Cozmo right away, and then the model.</summary>
+        private void StopReply()
+        {
+            _robot.Stop();
+            _stopReply?.Cancel();
+        }
+
+        private void StartSending()
+        {
+            string text = messageTextBox.Text.Trim();
+            if (text == "")
+            {
+                return;
+            }
+
+            ModelSettings settings = _database.GetModelSettings();
+            if (!settings.IsComplete)
+            {
+                statusLabel.Text = "Click Settings to choose your model server first.";
+                return;
+            }
+            _sending = SendAsync(text, settings);
+        }
+
+        private async Task SendAsync(string text, ModelSettings settings)
+        {
+            _conversation ??= CreateConversation(
+                _database.AddSession(MakeTitle(text), (int)personalityList.SelectedValue!));
+            int oldCount = _conversation.Messages.Count;
+
+            _stopReply = new CancellationTokenSource();
+            SetControlsEnabled(false);
+            messageTextBox.Clear();
+            ShowSessions();
+            statusLabel.Text = "Cozmo is busy...";
+            drawTimer.Start();
+
+            _notice = "";
+            try
+            {
+                using ModelServer server = new ModelServer(settings);
+                await _conversation.SendAsync(text, server, _stopReply.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                _notice = "Stopped.";
+            }
+            catch (ModelException exception)
+            {
+                _notice = exception.Message;
+            }
+
+            drawTimer.Stop();
+            _stopReply.Dispose();
+            _stopReply = null;
+            SetControlsEnabled(true);
+            FinishSending(text, oldCount);
+            if (_notice != "")
+            {
+                statusLabel.Text = _notice;
+            }
+        }
+
+        private void FinishSending(string text, int oldCount)
+        {
+            // If nothing came back, the message isn't saved either. Give it back, to try again.
+            if (_conversation!.Messages.Count == oldCount)
+            {
+                messageTextBox.Text = text;
+                if (oldCount == 0)
+                {
+                    _database.DeleteSession(_conversation.Session.Id);
+                    _conversation = null;
+                }
+                _page.Show(_conversation?.Messages ?? []);
+            }
+
+            ShowSessions();
+            renameButton.Enabled = _conversation != null;
+            deleteButton.Enabled = _conversation != null;
+            ShowTokenCount();
+            messageTextBox.Focus();
+        }
+
+        private void ShowNotice(string notice)
+        {
+            _notice = notice;
+            statusLabel.Text = notice;
+        }
+
+        private void StartMessage(ChatMessage message)
+        {
+            _page.Add(message);
+            _unfinished = message.Role == ChatMessage.User ? null : message;
+        }
+
+        private void FinishMessage(ChatMessage message)
+        {
+            _unfinished = null;
+            _page.UpdateLast(message, message.IsComplete ? "" : "(not finished)");
+        }
+
+        /// <summary>Ten times a second is smooth enough, and much less work than drawing every word.</summary>
+        private void DrawTimer_Tick(object? sender, EventArgs e)
+        {
+            if (_unfinished != null)
+            {
+                string waiting = _unfinished.Role == ChatMessage.Tool ? "Working..." : "Thinking...";
+                _page.UpdateLast(_unfinished, _unfinished.Text == "" ? waiting : "");
+            }
+        }
+
+        /// <summary>While Cozmo replies, only the Stop button and the message box can be used.</summary>
+        private void SetControlsEnabled(bool enabled)
+        {
+            sidePanel.Enabled = enabled;
+            topPanel.Enabled = enabled;
+            sendButton.Text = enabled ? "Send" : "STOP";
+            sendButton.BackColor = enabled ? SystemColors.Control : Color.OrangeRed;
+            sendButton.UseVisualStyleBackColor = enabled;
+        }
+
+        private void ShowTokenCount()
+        {
+            int count = _conversation?.Session.TokenCount ?? 0;
+            string model = _database.GetModelSettings().ModelName;
+            statusLabel.Text = count == 0 ? model : $"{model}, {count:N0} tokens used";
+        }
+
+        private static string MakeTitle(string text)
+        {
+            string line = text.Split('\n')[0].Trim();
+            return line.Length <= MaxTitleLength ? line : line[..MaxTitleLength] + "...";
+        }
+    }
+}

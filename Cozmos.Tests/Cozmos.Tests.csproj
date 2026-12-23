@@ -21,7 +21,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Cozmos.Agent\Cozmos.Agent.csproj" />
     <ProjectReference Include="..\Cozmos.Api\Cozmos.Api.csproj" />
+    <ProjectReference Include="..\Cozmos.Chat\Cozmos.Chat.csproj" />
     <ProjectReference Include="..\Cozmos.Library\Cozmos.Library.csproj" />
     <ProjectReference Include="..\Cozmos.WinForms\Cozmos.WinForms.csproj" />
   </ItemGroup>

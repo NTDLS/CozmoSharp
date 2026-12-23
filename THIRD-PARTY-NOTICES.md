@@ -3,6 +3,11 @@
 Cozmos.Library uses OpenCvSharp (https://github.com/shimat/opencvsharp) and OpenCV (https://opencv.org),
 both under the Apache License 2.0, to find his cubes in photos.
 
+Cozmos.Chat uses Markdig (https://github.com/xoofx/markdig), under the BSD 2-Clause License, to format
+messages, and Microsoft's WebView2 to show them. Cozmos.Agent uses NTDLS.SqliteDapperWrapper, under the
+MIT License, which brings Dapper and SQLitePCLRaw (both Apache License 2.0) and Microsoft.Data.Sqlite (MIT),
+and Microsoft.Extensions.AI.Abstractions (MIT).
+
 Cozmos.Library is a C# port of parts of PyCozmo (https://github.com/zayfod/pycozmo).
 
 ## PyCozmo license

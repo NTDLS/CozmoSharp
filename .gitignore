@@ -18,3 +18,11 @@ Cozmos.Api/bin/
 Cozmos.Api/obj/
 
 .vs/
+
+Cozmos.Agent/bin/
+
+Cozmos.Agent/obj/
+
+Cozmos.Chat/bin/
+
+Cozmos.Chat/obj/
