@@ -1,0 +1,536 @@
+using Cozmos.Library;
+using Cozmos.Library.Face;
+using Cozmos.Library.Listening;
+using Cozmos.Library.Speech;
+using Icon = Cozmos.Library.Face.Icon;  // Windows also has something called Icon
+
+namespace Cozmos.WinForms
+{
+    public partial class MainForm : Form
+    {
+        /// <summary>How long his screen shows text, icons and pictures.</summary>
+        private const float ShowSeconds = 5;
+
+        private readonly CozmoRobot _robot = new CozmoRobot();
+        private readonly Listener _listener = new Listener();
+        private readonly Steering _steering;
+        private SensorForm? _sensorForm;
+        private byte[]? _shownJpeg;
+        private bool _wasReconnecting;
+        private Task _startListening = Task.CompletedTask;
+
+        public MainForm()
+        {
+            InitializeComponent();
+            _steering = new Steering(_robot.Drive, _robot.Stop);
+
+            SetUpDriveButton(forwardButton, Direction.Forward);
+            SetUpDriveButton(backwardButton, Direction.Backward);
+            SetUpDriveButton(leftButton, Direction.Left);
+            SetUpDriveButton(rightButton, Direction.Right);
+
+            volumeNumber.Value = _robot.VolumePercent;
+            emotionList.DataSource = Enum.GetValues<Emotion>();
+            iconList.DataSource = Enum.GetValues<Icon>();
+            chirpList.DataSource = Enum.GetValues<Chirp>();
+            lightEffectList.DataSource = Enum.GetValues<LightEffect>();
+            lightColorList.DataSource = new[] { "Red", "Orange", "Yellow", "Lime", "Cyan", "Blue", "Magenta", "White", "Black" };
+        }
+
+        // ---------------------------------------------------------------- Connecting
+
+        private async void ConnectButton_Click(object? sender, EventArgs e)
+        {
+            connectButton.Enabled = false;
+            statusLabel.Text = "Connecting...";
+            try
+            {
+                // Connecting waits for Cozmo, so it runs in the background to keep the window alive.
+                await Task.Run(_robot.Connect);
+                statusLabel.Text = $"Connected. Firmware {_robot.FirmwareVersion}, serial number {_robot.SerialNumber:X8}";
+                disconnectButton.Enabled = true;
+                ShowHeadPosition();
+                SetControlsEnabled(true);
+                stopButton.Focus();  // so that W/A/S/D drive, instead of typing in the speech box
+                updateTimer.Start();
+            }
+            catch (CozmoException exception)
+            {
+                statusLabel.Text = exception.Message;
+                connectButton.Enabled = true;
+            }
+        }
+
+        private async void DisconnectButton_Click(object? sender, EventArgs e)
+        {
+            disconnectButton.Enabled = false;
+            SetControlsEnabled(false);
+            updateTimer.Stop();
+            _steering.Stop();
+            alertLabel.Text = "";
+            batteryLabel.Text = "";
+            _wasReconnecting = false;
+
+            await Task.Run(_robot.Disconnect);
+            statusLabel.Text = "Not connected";
+            connectButton.Enabled = true;
+        }
+
+        private void SetControlsEnabled(bool enabled)
+        {
+            controlsPanel.Enabled = enabled;
+            photoButton.Enabled = enabled;
+            speechTextBox.Enabled = enabled;
+            sayButton.Enabled = enabled;
+            actionsPanel.Enabled = enabled;
+            screenPanel.Enabled = enabled;
+            emotionList.Enabled = enabled;
+        }
+
+        /// <summary>
+        /// Runs something that takes a while in the background, with its button turned off
+        /// until it is done.
+        /// </summary>
+        private async Task RunInBackground(Button button, Action action)
+        {
+            stopButton.Focus();
+            button.Enabled = false;
+            try
+            {
+                await Task.Run(action);
+            }
+            catch (CozmoException exception)
+            {
+                statusLabel.Text = exception.Message;
+            }
+            button.Enabled = true;
+        }
+
+        private void MainForm_FormClosed(object? sender, FormClosedEventArgs e)
+        {
+            _robot.Dispose();
+            _listener.Dispose();
+        }
+
+        // ---------------------------------------------------------------- Driving
+
+        /// <summary>He drives while the mouse button is held down on one of these.</summary>
+        private void SetUpDriveButton(Button button, Direction direction)
+        {
+            button.MouseDown += (sender, e) => _steering.Press(direction);
+            button.MouseUp += (sender, e) => _steering.Release(direction);
+        }
+
+        private void MainForm_KeyDown(object? sender, KeyEventArgs e)
+        {
+            if (!controlsPanel.Enabled || speechTextBox.Focused || screenTextBox.Focused)
+            {
+                return;
+            }
+
+            Direction? direction = GetDirection(e.KeyCode);
+            if (direction != null)
+            {
+                _steering.Press(direction.Value);
+                e.SuppressKeyPress = true;  // keeps the key away from the selected control
+            }
+            else if (e.KeyCode == Keys.Space)
+            {
+                _steering.Stop();
+                e.SuppressKeyPress = true;  // otherwise Space would also click the selected button
+            }
+        }
+
+        private void MainForm_KeyUp(object? sender, KeyEventArgs e)
+        {
+            Direction? direction = GetDirection(e.KeyCode);
+            if (direction != null)
+            {
+                _steering.Release(direction.Value);
+            }
+        }
+
+        private static Direction? GetDirection(Keys key)
+        {
+            switch (key)
+            {
+                case Keys.W: return Direction.Forward;
+                case Keys.S: return Direction.Backward;
+                case Keys.A: return Direction.Left;
+                case Keys.D: return Direction.Right;
+                default: return null;
+            }
+        }
+
+        private void StopButton_Click(object? sender, EventArgs e)
+        {
+            _steering.Stop();
+        }
+
+        private void MainForm_Deactivate(object? sender, EventArgs e)
+        {
+            // We cannot see a key being released while another window is active.
+            _steering.Stop();
+        }
+
+        private void UpdateTimer_Tick(object? sender, EventArgs e)
+        {
+            _steering.Update();
+            ShowConnection();
+            ShowBattery();
+            ShowAlert();
+            ShowPicture();
+        }
+
+        /// <summary>He reconnects by himself, so this only has to say so.</summary>
+        private void ShowConnection()
+        {
+            bool isReconnecting = _robot.IsReconnecting;
+            if (isReconnecting && !_wasReconnecting)
+            {
+                statusLabel.Text = "Contact lost. Reconnecting...";
+            }
+            else if (_wasReconnecting && !isReconnecting)
+            {
+                statusLabel.Text = $"Connected again at {DateTime.Now:T}";
+                ShowHeadPosition();
+            }
+            _wasReconnecting = isReconnecting;
+        }
+
+        private void ShowBattery()
+        {
+            SensorState? sensors = _robot.Sensors;
+            if (sensors == null)
+            {
+                batteryLabel.Text = "";
+            }
+            else if (_robot.IsBatteryLow)
+            {
+                batteryLabel.ForeColor = Color.Red;
+                batteryLabel.Text = $"Battery low ({sensors.BatteryVolts:F1} V): put him on his charger";
+            }
+            else
+            {
+                batteryLabel.ForeColor = SystemColors.ControlText;
+                batteryLabel.Text = $"Battery {sensors.BatteryVolts:F1} V" + (sensors.IsCharging ? ", charging" : "");
+            }
+        }
+
+        private void ShowAlert()
+        {
+            List<Hazard> hazards = _robot.GetHazards();
+            if (hazards.Count == 0 && !_steering.IsRefused)
+            {
+                alertLabel.ForeColor = Color.Green;
+                alertLabel.Text = "All clear";
+                return;
+            }
+
+            List<string> messages = hazards.Select(HazardText.Describe).ToList();
+            if (hazards.Contains(Hazard.Edge))
+            {
+                messages.Add("You can back away");
+            }
+            if (_steering.IsRefused)
+            {
+                messages.Add("Let go of the controls");
+            }
+            alertLabel.ForeColor = Color.Red;
+            alertLabel.Text = string.Join(Environment.NewLine, messages);
+        }
+
+        // ---------------------------------------------------------------- Set moves
+
+        private async void DriveDistanceButton_Click(object? sender, EventArgs e)
+        {
+            float millimeters = (float)distanceNumber.Value;
+            await RunMove(driveDistanceButton, () => _robot.DriveDistance(millimeters));
+        }
+
+        private async void TurnAngleButton_Click(object? sender, EventArgs e)
+        {
+            float degrees = (float)angleNumber.Value;
+            await RunMove(turnAngleButton, () => _robot.Turn(degrees));
+        }
+
+        private async Task RunMove(Button button, Func<MoveResult> move)
+        {
+            statusLabel.Text = "Moving...";
+            MoveResult? result = null;
+            await RunInBackground(button, () => result = move());
+            if (result != null)
+            {
+                statusLabel.Text = result.Message;
+            }
+        }
+
+        // ---------------------------------------------------------------- Emotions, chirps and lights
+
+        private void VolumeNumber_ValueChanged(object? sender, EventArgs e)
+        {
+            _robot.VolumePercent = (int)volumeNumber.Value;
+        }
+
+        private void EmotionList_SelectionChangeCommitted(object? sender, EventArgs e)
+        {
+            _robot.Emotion = (Emotion)emotionList.SelectedItem!;
+        }
+
+        private async void ChirpButton_Click(object? sender, EventArgs e)
+        {
+            Chirp chirp = (Chirp)chirpList.SelectedItem!;
+            await RunInBackground(chirpButton, () => _robot.PlayChirp(chirp));
+        }
+
+        private void LightsButton_Click(object? sender, EventArgs e)
+        {
+            Color color = Color.FromName((string)lightColorList.SelectedItem!);
+            _robot.SetBackLights(color, (LightEffect)lightEffectList.SelectedItem!);
+        }
+
+        // ---------------------------------------------------------------- Screen
+
+        private void ScreenTextBox_KeyDown(object? sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                showTextButton.PerformClick();
+                e.SuppressKeyPress = true;  // stops Windows from beeping
+            }
+            else if (e.KeyCode == Keys.Escape)
+            {
+                stopButton.Focus();
+                e.SuppressKeyPress = true;
+            }
+        }
+
+        private void ShowTextButton_Click(object? sender, EventArgs e)
+        {
+            ShowOnScreen(() => _robot.ShowText(screenTextBox.Text, ShowSeconds));
+        }
+
+        private void ShowIconButton_Click(object? sender, EventArgs e)
+        {
+            Icon icon = (Icon)iconList.SelectedItem!;
+            ShowOnScreen(() => _robot.ShowIcon(icon, ShowSeconds));
+        }
+
+        private void ShowPictureButton_Click(object? sender, EventArgs e)
+        {
+            using OpenFileDialog dialog = new OpenFileDialog
+            {
+                Title = "Choose a picture for Cozmo's screen",
+                Filter = "Pictures|*.png;*.jpg;*.jpeg;*.bmp;*.gif"
+            };
+            if (dialog.ShowDialog(this) == DialogResult.OK)
+            {
+                ShowPictureFile(dialog.FileName);
+            }
+        }
+
+        private void ShowPictureFile(string file)
+        {
+            try
+            {
+                using Bitmap picture = new Bitmap(file);
+                ShowOnScreen(() => _robot.ShowImage(picture, ShowSeconds));
+            }
+            catch (ArgumentException)
+            {
+                statusLabel.Text = "That file is not a picture that Windows can read.";
+            }
+        }
+
+        private void ShowEyesButton_Click(object? sender, EventArgs e)
+        {
+            ShowOnScreen(_robot.ShowEyes);
+        }
+
+        private void ShowOnScreen(Action show)
+        {
+            stopButton.Focus();  // the keys drive again
+            try
+            {
+                show();
+            }
+            catch (CozmoException exception)
+            {
+                statusLabel.Text = exception.Message;
+            }
+        }
+
+        // ---------------------------------------------------------------- Head and arm
+
+        // The sliders use the Scroll event, which only happens when the user moves them.
+
+        private void HeadSlider_Scroll(object? sender, EventArgs e)
+        {
+            _robot.SetHeadAngle(headSlider.Value);
+            headLabel.Text = $"Head {headSlider.Value}°";
+        }
+
+        private void ArmSlider_Scroll(object? sender, EventArgs e)
+        {
+            _robot.SetArmHeight(armSlider.Value);
+            armLabel.Text = $"Arm {armSlider.Value} mm";
+        }
+
+        /// <summary>Puts the slider where his head already is, without moving his head.</summary>
+        private void ShowHeadPosition()
+        {
+            if (_robot.Sensors != null)
+            {
+                int degrees = (int)Math.Round(_robot.Sensors.HeadAngleDegrees);
+                headSlider.Value = Math.Clamp(degrees, headSlider.Minimum, headSlider.Maximum);
+                headLabel.Text = $"Head {headSlider.Value}°";
+            }
+        }
+
+        // ---------------------------------------------------------------- Camera
+
+        private void ShowPicture()
+        {
+            byte[]? jpeg = _robot.LatestJpeg;
+            if (jpeg == null || jpeg == _shownJpeg)
+            {
+                return;
+            }
+            _shownJpeg = jpeg;
+
+            Image? oldPicture = cameraPicture.Image;
+            cameraPicture.Image = Image.FromStream(new MemoryStream(jpeg));
+            oldPicture?.Dispose();
+        }
+
+        private async void PhotoButton_Click(object? sender, EventArgs e)
+        {
+            photoButton.Enabled = false;
+            try
+            {
+                byte[] jpeg = await Task.Run(_robot.TakePhoto);
+
+                string pictures = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
+                string folder = Path.Combine(pictures, "Cozmo");
+                Directory.CreateDirectory(folder);
+                string file = Path.Combine(folder, $"Cozmo {DateTime.Now:yyyy-MM-dd HH-mm-ss}.jpg");
+                File.WriteAllBytes(file, jpeg);
+                statusLabel.Text = $"Saved {file}";
+            }
+            catch (Exception exception) when (exception is CozmoException || exception is IOException)
+            {
+                statusLabel.Text = exception.Message;
+            }
+            photoButton.Enabled = controlsPanel.Enabled;
+        }
+
+        // ---------------------------------------------------------------- Speech
+
+        private void SpeechTextBox_Enter(object? sender, EventArgs e)
+        {
+            // While typing, the keys no longer drive, so we would not see one being released.
+            _steering.Stop();
+        }
+
+        private void SpeechTextBox_KeyDown(object? sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Enter)
+            {
+                sayButton.PerformClick();
+                e.SuppressKeyPress = true;  // stops Windows from beeping
+            }
+            else if (e.KeyCode == Keys.Escape)
+            {
+                stopButton.Focus();
+                e.SuppressKeyPress = true;
+            }
+        }
+
+        private async void SayButton_Click(object? sender, EventArgs e)
+        {
+            string text = speechTextBox.Text.Trim();
+            stopButton.Focus();  // the keys drive again
+            if (text == "")
+            {
+                return;
+            }
+
+            speechTextBox.Clear();
+            sayButton.Enabled = false;
+            try
+            {
+                await Task.Run(() => _robot.Say(text));
+            }
+            catch (CozmoException exception)
+            {
+                statusLabel.Text = exception.Message;
+            }
+            sayButton.Enabled = controlsPanel.Enabled;
+        }
+
+        // ---------------------------------------------------------------- Listening
+
+        // With this button, the microphone is only on while the button is held down.
+
+        private void TalkButton_MouseDown(object? sender, MouseEventArgs e)
+        {
+            talkButton.Text = "Listening...";
+            _startListening = Task.Run(_listener.Start);
+        }
+
+        private async void TalkButton_MouseUp(object? sender, MouseEventArgs e)
+        {
+            talkButton.Enabled = false;
+            listenButton.Enabled = false;
+            talkButton.Text = SpeechModel.IsDownloaded ? "Thinking..." : "Downloading...";
+            try
+            {
+                await _startListening;
+                ShowHeardText(await Task.Run(_listener.Stop));
+            }
+            catch (CozmoException exception)
+            {
+                heardTextBox.Text = exception.Message;
+            }
+            talkButton.Text = "Hold to talk";
+            talkButton.Enabled = true;
+            listenButton.Enabled = true;
+        }
+
+        /// <summary>With this button, listening ends by itself when you stop talking.</summary>
+        private async void ListenButton_Click(object? sender, EventArgs e)
+        {
+            talkButton.Enabled = false;
+            listenButton.Enabled = false;
+            listenButton.Text = "Listening...";
+            try
+            {
+                ShowHeardText(await Task.Run(() => _listener.ListenOnce(TimeSpan.FromSeconds(10))));
+            }
+            catch (CozmoException exception)
+            {
+                heardTextBox.Text = exception.Message;
+            }
+            listenButton.Text = "Listen";
+            talkButton.Enabled = true;
+            listenButton.Enabled = true;
+        }
+
+        private void ShowHeardText(string text)
+        {
+            heardTextBox.Text = text == "" ? "(I did not hear anything)" : text;
+        }
+
+        // ---------------------------------------------------------------- Sensors
+
+        private void SensorsButton_Click(object? sender, EventArgs e)
+        {
+            if (_sensorForm == null || _sensorForm.IsDisposed)
+            {
+                _sensorForm = new SensorForm(_robot);
+            }
+            _sensorForm.Show();
+            _sensorForm.BringToFront();
+        }
+    }
+}

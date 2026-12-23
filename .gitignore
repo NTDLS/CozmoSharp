@@ -1,0 +1,14 @@
+
+Cozmos.Library/bin/
+
+Cozmos.Library/obj/
+
+Cozmos.Tests/bin/
+
+Cozmos.Tests/obj/
+
+Cozmos.WinForms/bin/
+
+Cozmos.WinForms/obj/
+
+*.user

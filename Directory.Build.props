@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <!-- Makes a normal build report the style rules in .editorconfig. -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+</Project>

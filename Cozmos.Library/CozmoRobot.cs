@@ -1,0 +1,502 @@
+using System.Diagnostics;
+using System.Drawing;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Text.Json;
+using Cozmos.Library.Face;
+using Cozmos.Library.Messages;
+using Cozmos.Library.Protocol;
+using Cozmos.Library.Speech;
+using Cozmos.Library.Vision;
+using Icon = Cozmos.Library.Face.Icon;  // Windows also has something called Icon
+
+namespace Cozmos.Library
+{
+    /// <summary>
+    /// Cozmo himself. This is the class that the apps use.
+    /// The PC must already be on his Wi-Fi network. After that, he reconnects by himself if
+    /// contact is lost.
+    /// </summary>
+    public class CozmoRobot : IDisposable
+    {
+        public const float MinHeadDegrees = -25;
+        public const float MaxHeadDegrees = 44.5f;
+        public const float MinArmHeightMm = 32;
+        public const float MaxArmHeightMm = 92;
+
+        // Gentle speeds, in radians per second and radians per second squared.
+        private const float HeadSpeed = 3;
+        private const float HeadAcceleration = 8;
+        private const float ArmSpeed = 1;
+        private const float ArmAcceleration = 5;
+
+        public const int MaxTextLength = 300;
+
+        /// <summary>A bright picture that never moves could leave marks on his screen.</summary>
+        public const float MaxShowSeconds = 60;
+
+        private static readonly TimeSpan PhotoTimeout = TimeSpan.FromSeconds(2);
+        private static readonly TimeSpan WatchdogInterval = TimeSpan.FromMilliseconds(50);
+        private static readonly IPEndPoint RobotAddress = new IPEndPoint(IPAddress.Parse("172.31.1.1"), 5551);
+        private static readonly TimeSpan StartupTimeout = TimeSpan.FromSeconds(5);
+        private static readonly TimeSpan ContactTimeout = TimeSpan.FromSeconds(1);
+        private static readonly TimeSpan ReconnectInterval = TimeSpan.FromSeconds(2);
+
+        private readonly ManualResetEventSlim _firstSensorsReceived = new ManualResetEventSlim();
+        private readonly Voice _voice = new Voice();
+        private readonly Stopwatch _clock = Stopwatch.StartNew();
+        private readonly BatteryMonitor _battery;
+        private Reconnector? _reconnector;
+        private CozmoWifi? _wifi;
+        private Connection? _connection;
+        private Reflexes? _reflexes;
+        private Mover? _mover;
+        private FramePlayer? _framePlayer;
+        private Camera? _camera;
+        private Timer? _watchdog;
+        private volatile SensorState? _sensors;
+        private volatile Emotion _emotion;
+        private volatile int _volumePercent = 5;
+
+        public CozmoRobot()
+        {
+            _battery = new BatteryMonitor(() => _clock.Elapsed);
+        }
+
+        /// <summary>The latest sensor readings, or null while he is not connected.</summary>
+        public SensorState? Sensors
+        {
+            get { return _sensors; }
+        }
+
+        public int FirmwareVersion { get; private set; }
+
+        public uint SerialNumber { get; private set; }
+
+        /// <summary>False if we never connected, or if he has gone quiet.</summary>
+        public bool IsConnected
+        {
+            get
+            {
+                Connection? connection = _connection;
+                return connection != null && _sensors != null && connection.TimeSinceLastContact < ContactTimeout;
+            }
+        }
+
+        /// <summary>True while contact is lost and we are trying to get him back.</summary>
+        public bool IsReconnecting
+        {
+            get { return _reconnector != null && _reconnector.IsReconnecting; }
+        }
+
+        /// <summary>True when he needs to go to his charger soon.</summary>
+        public bool IsBatteryLow
+        {
+            get { return _battery.IsLow; }
+        }
+
+        /// <summary>
+        /// Connects and waits until sensor readings arrive. This can take a few seconds.
+        /// From then on, he reconnects by himself until Disconnect is called.
+        /// </summary>
+        public void Connect()
+        {
+            Disconnect();
+            OpenConnection();
+            _wifi = CozmoWifi.FindCurrent();
+            _reconnector = new Reconnector(GetSilence, Reconnect, ReconnectInterval);
+            _reconnector.Start();
+        }
+
+        public void Disconnect()
+        {
+            _reconnector?.Stop();
+            _reconnector = null;
+            CloseConnection();
+        }
+
+        /// <summary>Tries once. He measures his position from the start again afterward.</summary>
+        private void Reconnect()
+        {
+            CloseConnection();
+            _wifi?.RejoinIfNeeded();
+            OpenConnection();
+        }
+
+        private TimeSpan GetSilence()
+        {
+            return _connection?.TimeSinceLastContact ?? TimeSpan.MaxValue;
+        }
+
+        private void OpenConnection()
+        {
+            try
+            {
+                _connection = new Connection(RobotAddress);
+            }
+            catch (SocketException)
+            {
+                throw new CozmoException("This PC is not on any network.");
+            }
+            _reflexes = new Reflexes(SendWheelSpeeds, () => _clock.Elapsed);
+            _mover = new Mover(_reflexes, () => _sensors, Thread.Sleep);
+            _camera = new Camera(Send);
+            try
+            {
+                if (!_connection.LocalAddress.ToString().StartsWith(CozmoWifi.AddressStart))
+                {
+                    throw new CozmoException("This PC is not on Cozmo's Wi-Fi network.");
+                }
+
+                _connection.PacketReceived += HandlePacket;
+                _connection.Open();
+
+                if (!_firstSensorsReceived.Wait(StartupTimeout))
+                {
+                    throw new CozmoException("Cozmo answered, but he did not send any sensor readings.");
+                }
+
+                Send(Commands.EnableAnimationState());
+                _framePlayer = new FramePlayer(Send) { Emotion = _emotion };
+                _framePlayer.Start();
+                SendVolume();
+                _camera.Start();
+                if (_battery.IsLow)
+                {
+                    ShowBatteryWarning();
+                }
+
+                _watchdog = new Timer(state => _reflexes?.CheckTimeouts(), null, WatchdogInterval, WatchdogInterval);
+            }
+            catch
+            {
+                CloseConnection();
+                throw;
+            }
+        }
+
+        private void CloseConnection()
+        {
+            _watchdog?.Dispose();
+            _watchdog = null;
+            _framePlayer?.Stop();
+            _framePlayer = null;
+            Stop();
+            _connection?.Close();  // waits until he has received the stop
+            _connection = null;
+            _reflexes = null;
+            _mover = null;
+            _camera = null;
+            _sensors = null;
+            _firstSensorsReceived.Reset();
+        }
+
+        public void Dispose()
+        {
+            Disconnect();
+            _voice.Dispose();
+            GC.SuppressFinalize(this);
+        }
+
+        /// <summary>The dangers that are keeping him from driving, if any.</summary>
+        public List<Hazard> GetHazards()
+        {
+            List<Hazard> hazards = _reflexes?.GetHazards() ?? new List<Hazard>();
+            if (IsReconnecting && !hazards.Contains(Hazard.ContactLost))
+            {
+                hazards.Add(Hazard.ContactLost);
+            }
+            return hazards;
+        }
+
+        /// <summary>
+        /// Sets the wheel speeds in millimeters per second. Negative is backward.
+        /// Call it at least every 0.4 seconds to keep driving, and call Stop when done.
+        /// Returns false if it is not safe to drive. See Reflexes for the rules.
+        /// </summary>
+        public bool Drive(float left, float right)
+        {
+            return !IsReconnecting && _reflexes != null && _reflexes.Drive(left, right);
+        }
+
+        /// <summary>
+        /// Drives straight for a distance, and returns when done. Negative is backward, where
+        /// he cannot sense edges.
+        /// </summary>
+        public MoveResult DriveDistance(float millimeters)
+        {
+            return GetMover().DriveDistance(millimeters);
+        }
+
+        /// <summary>Turns on the spot, and returns when done. Positive is left.</summary>
+        public MoveResult Turn(float degrees)
+        {
+            return GetMover().Turn(degrees);
+        }
+
+        /// <summary>Stops the wheels, head and arm, and ends any move.</summary>
+        public void Stop()
+        {
+            _mover?.Cancel();
+            _reflexes?.Stop();
+            Send(Commands.StopAllMotors());
+        }
+
+        /// <summary>0 is level, and positive is up.</summary>
+        public void SetHeadAngle(float degrees)
+        {
+            degrees = Math.Clamp(degrees, MinHeadDegrees, MaxHeadDegrees);
+            Send(Commands.SetHeadAngle(float.DegreesToRadians(degrees), HeadSpeed, HeadAcceleration));
+        }
+
+        public void SetArmHeight(float heightMm)
+        {
+            heightMm = Math.Clamp(heightMm, MinArmHeightMm, MaxArmHeightMm);
+            Send(Commands.SetArmHeight(heightMm, ArmSpeed, ArmAcceleration));
+        }
+
+        /// <summary>The newest camera picture as a JPEG file, or null if there is none yet.</summary>
+        public byte[]? LatestJpeg
+        {
+            get { return _camera?.LatestJpeg; }
+        }
+
+        /// <summary>Waits for the next camera picture and returns it as a JPEG file.</summary>
+        public byte[] TakePhoto()
+        {
+            byte[]? jpeg = _camera?.WaitForNewJpeg(PhotoTimeout);
+            return jpeg ?? throw new CozmoException("Cozmo's camera did not send a picture.");
+        }
+
+        /// <summary>
+        /// What his eyes show. It stays that way until it is changed, even if he disconnects
+        /// and comes back.
+        /// </summary>
+        public Emotion Emotion
+        {
+            get { return _emotion; }
+            set
+            {
+                _emotion = value;
+                FramePlayer? framePlayer = _framePlayer;
+                if (framePlayer != null)
+                {
+                    framePlayer.Emotion = value;
+                }
+            }
+        }
+
+        /// <summary>How loud his voice and chirps are, from 0 to 100.</summary>
+        public int VolumePercent
+        {
+            get { return _volumePercent; }
+            set
+            {
+                _volumePercent = Math.Clamp(value, 0, 100);
+                SendVolume();
+            }
+        }
+
+        private void SendVolume()
+        {
+            Send(Commands.SetVolume((ushort)(_volumePercent * ushort.MaxValue / 100)));
+        }
+
+        // The Show methods return at once, so he can talk or move at the same time. Each one
+        // replaces what the last one showed, and his eyes come back when the time is over.
+
+        /// <summary>
+        /// Shows text on his screen. Text that is too long scrolls by, and is always shown to
+        /// the end, even if that takes longer.
+        /// </summary>
+        public void ShowText(string text, float seconds)
+        {
+            if (text.Length > MaxTextLength)
+            {
+                throw new CozmoException($"The text for his screen can be up to {MaxTextLength} characters long.");
+            }
+            GetFramePlayer().Show(TextPainter.Draw(text, GetFrameCount(seconds)));
+        }
+
+        public void ShowIcon(Icon icon, float seconds)
+        {
+            ShowImage(IconPainter.Draw(icon), seconds);
+        }
+
+        /// <summary>
+        /// Shows any picture, in black and white and made to fit. Simple drawings with light
+        /// lines on black work best.
+        /// </summary>
+        public void ShowImage(Image picture, float seconds)
+        {
+            ShowImage(PictureConverter.Convert(picture), seconds);
+        }
+
+        /// <summary>Shows a picture that you have drawn pixel by pixel.</summary>
+        public void ShowImage(ScreenImage image, float seconds)
+        {
+            if (!ScreenEncoder.Fits(image))
+            {
+                throw new CozmoException("The picture has too much fine detail for his screen.");
+            }
+            GetFramePlayer().Show(Enumerable.Repeat(image, GetFrameCount(seconds)).ToList());
+        }
+
+        /// <summary>Brings his eyes back right away.</summary>
+        public void ShowEyes()
+        {
+            GetFramePlayer().Show(new List<ScreenImage>());
+        }
+
+        private static int GetFrameCount(float seconds)
+        {
+            return (int)(Math.Clamp(seconds, 0, MaxShowSeconds) * FramePlayer.FramesPerSecond);
+        }
+
+        /// <summary>
+        /// Says something out loud, and returns when he is done. If he is already talking,
+        /// this waits for its turn.
+        /// </summary>
+        public void Say(string text)
+        {
+            lock (_voice)
+            {
+                GetFramePlayer().Play(_voice.Speak(text));
+            }
+        }
+
+        /// <summary>Makes a sound without words, and returns when it is done.</summary>
+        public void PlayChirp(Chirp chirp)
+        {
+            lock (_voice)
+            {
+                GetFramePlayer().Play(CozmoSound.ToFrames(ChirpMaker.Make(chirp)));
+            }
+        }
+
+        /// <summary>Sets all three lights along his back. Use Color.Black for off.</summary>
+        public void SetBackLights(Color color, LightEffect effect)
+        {
+            SetBackLights(color, color, color, effect);
+        }
+
+        public void SetBackLights(Color front, Color middle, Color back, LightEffect effect)
+        {
+            Send(Commands.SetBackLights(front, middle, back, effect));
+        }
+
+        /// <summary>Sets the small red lights on his left and right.</summary>
+        public void SetSideLights(bool left, bool right, LightEffect effect)
+        {
+            Send(Commands.SetSideLights(left, right, effect));
+        }
+
+        private Mover GetMover()
+        {
+            return _mover ?? throw new CozmoException("Cozmo is not connected.");
+        }
+
+        private FramePlayer GetFramePlayer()
+        {
+            return _framePlayer ?? throw new CozmoException("Cozmo is not connected.");
+        }
+
+        private void HandlePacket(Packet packet)
+        {
+            if (!packet.HasId)
+            {
+                return;
+            }
+
+            // Starting up is a short conversation: he sends his firmware version, we wake up his
+            // body, he describes his body, and then we ask for sensor readings.
+            switch (packet.Id)
+            {
+                case MessageId.FirmwareSignature:
+                    ReadFirmwareSignature(packet.Data);
+                    Send(Commands.Enable());
+                    Send(Commands.Enable());  // he only describes his body after the second one
+                    break;
+
+                case MessageId.BodyInfo:
+                    SerialNumber = BitConverter.ToUInt32(packet.Data, 0);
+                    Send(Commands.SetOrigin());
+                    Send(Commands.SyncTime());
+                    Send(Commands.EnableStopOnCliff(true));
+                    break;
+
+                case MessageId.RobotState:
+                    SensorState sensors = SensorState.FromBytes(packet.Data);
+                    _sensors = sensors;
+                    _reflexes?.HandleSensors(sensors);
+                    CheckBattery(sensors);
+                    _firstSensorsReceived.Set();
+                    break;
+
+                case MessageId.AnimationState:
+                    // The first 4 bytes are the time.
+                    int bytesPlayed = BitConverter.ToInt32(packet.Data, 4);
+                    int framesPlayed = BitConverter.ToInt32(packet.Data, 8);
+                    _framePlayer?.HandleProgress(framesPlayed, bytesPlayed);
+                    break;
+
+                case MessageId.ImageChunk:
+                    _camera?.HandleChunk(packet.Data);
+                    break;
+            }
+        }
+
+        private void CheckBattery(SensorState sensors)
+        {
+            bool wasLow = _battery.IsLow;
+            _battery.HandleReading(sensors.BatteryVolts, sensors.IsCharging);
+
+            if (_battery.IsLow && !wasLow)
+            {
+                ShowBatteryWarning();
+                Task.Run(ChirpSleepily);  // in the background, because this must be quick
+            }
+            else if (wasLow && !_battery.IsLow)
+            {
+                SetSideLights(false, false, LightEffect.Steady);
+            }
+        }
+
+        /// <summary>His side lights glow red, for anyone who is near him.</summary>
+        private void ShowBatteryWarning()
+        {
+            SetSideLights(true, true, LightEffect.Pulse);
+        }
+
+        private void ChirpSleepily()
+        {
+            try
+            {
+                PlayChirp(Chirp.Sleepy);
+            }
+            catch (CozmoException)
+            {
+                // He has just disconnected. The lights and IsBatteryLow still give the warning.
+            }
+        }
+
+        /// <summary>The message is a 2-byte unknown value, a 2-byte length, and then JSON text.</summary>
+        private void ReadFirmwareSignature(byte[] data)
+        {
+            string json = Encoding.UTF8.GetString(data, 4, data.Length - 4);
+            using JsonDocument document = JsonDocument.Parse(json);
+            FirmwareVersion = document.RootElement.GetProperty("version").GetInt32();
+        }
+
+        private void SendWheelSpeeds(float left, float right)
+        {
+            Send(Commands.DriveWheels(left, right));
+        }
+
+        private void Send(Packet packet)
+        {
+            _connection?.Send(packet);
+        }
+    }
+}
