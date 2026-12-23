@@ -53,7 +53,8 @@ namespace Cozmos.Api.Mcp
 
         [McpServerTool(Name = "take_picture", ReadOnly = true)]
         [Description("Takes a photo with the camera in his head, about 5 cm above the floor. He looks where his " +
-            "head and body point. Take one before you drive somewhere new, because he cannot sense obstacles.")]
+            "head and body point. Take one before you drive somewhere new, because he cannot sense obstacles. " +
+            "In a dark room the photo is black.")]
         public List<ContentBlock> TakePicture()
         {
             byte[] jpeg = _actions.TakePhoto();

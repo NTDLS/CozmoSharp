@@ -235,22 +235,23 @@ namespace Cozmos.Api
             return _jobs.Run(name, moves, inBackground, work, cancel);
         }
 
-        /// <summary>Waits until he gets there, and says where he really is.</summary>
+        /// <summary>Waits until it comes to rest, and says where it really is.</summary>
         private (bool IsComplete, string Message) WaitFor(
             string part, string unit, float target, Func<SensorState, float> getValue)
         {
             DateTime end = DateTime.UtcNow + TimeToArrive;
-            while (true)
+            float previous;
+            float value = float.NaN;
+            do
             {
+                Thread.Sleep(200);  // long enough to have started moving
                 SensorState sensors = _robot.Sensors ?? throw new CozmoException("Contact with Cozmo was lost.");
-                float value = getValue(sensors);
-                bool isThere = Math.Abs(value - target) <= CloseEnough;
-                if (isThere || DateTime.UtcNow > end)
-                {
-                    return (isThere, $"{part} is at {value:F0} {unit}");
-                }
-                Thread.Sleep(30);
+                previous = value;
+                value = getValue(sensors);
             }
+            while (!(Math.Abs(value - previous) < 0.5f) && DateTime.UtcNow < end);
+
+            return (Math.Abs(value - target) <= CloseEnough, $"{part} is at {value:F0} {unit}");
         }
 
         private (bool IsComplete, string Message) DescribeSound(string message)

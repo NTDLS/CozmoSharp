@@ -72,7 +72,7 @@ namespace Cozmos.Api.Replies
 
         private static float? Round(float? value)
         {
-            return value == null ? null : MathF.Round(value.Value);
+            return value == null ? null : MathF.Round(value.Value) + 0f;  // adding 0 turns -0 into 0
         }
     }
 }
