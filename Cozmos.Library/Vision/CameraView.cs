@@ -4,10 +4,10 @@ namespace Cozmos.Library.Vision
     public static class CameraView
     {
         /// <summary>
-        /// How strongly his camera magnifies, in pixels. 289 means that it sees 58 degrees from
+        /// How strongly his camera magnifies, in pixels. 300 means that it sees 56 degrees from
         /// left to right.
         /// </summary>
-        private const float FocalLength = 289;
+        private const float FocalLength = 300;
 
         /// <summary>His camera points down a little, even when his head is level.</summary>
         private const float CameraTiltDegrees = -4;

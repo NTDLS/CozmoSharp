@@ -7,7 +7,7 @@ namespace Cozmos.Library.Vision
     /// </summary>
     public class Scanner
     {
-        /// <summary>His camera sees about 58 degrees, so photos this far apart overlap a little.</summary>
+        /// <summary>His camera sees about 56 degrees, so photos this far apart overlap a little.</summary>
         private const float StepDegrees = 45;
 
         private readonly Mover _mover;
