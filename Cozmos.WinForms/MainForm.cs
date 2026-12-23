@@ -467,11 +467,16 @@ namespace Cozmos.WinForms
                 string file = Path.Combine(folder, $"Cozmo {DateTime.Now:yyyy-MM-dd HH-mm-ss}.jpg");
                 File.WriteAllBytes(file, jpeg);
                 statusLabel.Text = $"Saved {file}";
+
+                // The status line is far from the button, so the button says it too.
+                photoButton.Text = "Saved!";
+                await Task.Delay(1500);
             }
             catch (Exception exception) when (exception is CozmoException || exception is IOException)
             {
                 statusLabel.Text = exception.Message;
             }
+            photoButton.Text = "Save photo";
             photoButton.Enabled = controlsPanel.Enabled;
         }
 

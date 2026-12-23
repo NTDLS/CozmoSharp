@@ -45,7 +45,8 @@ namespace Cozmos.Api.Mcp
         [McpServerTool(Name = "get_events", ReadOnly = true)]
         [Description("Earlier events, oldest first: words that somebody said to him (Heard), dangers, lost " +
             "contact, his charger, a low battery and finished jobs. New ones come with every tool by themselves.")]
-        public string GetEvents([Range(1, EventLog.MaxEvents)] int count = 20)
+        public string GetEvents(
+            [Description("How many, from 1 to 500.")] [Range(1, EventLog.MaxEvents)] int count = 20)
         {
             List<CozmoEvent> events = _events.GetAfter(0).TakeLast(count).ToList();
             return events.Count == 0 ? "Nothing has happened yet." : string.Join("\n", events.Select(ToolText.DescribeEvent));
@@ -55,14 +56,19 @@ namespace Cozmos.Api.Mcp
         [Description("Takes a photo with the camera in his head, about 5 cm above the floor. He looks where his " +
             "head and body point. Take one before you drive somewhere new, because he cannot sense obstacles. " +
             "In a dark room the photo is black.")]
-        public List<ContentBlock> TakePicture()
+        public CallToolResult TakePicture()
         {
-            byte[] jpeg = _actions.TakePhoto();
-            return new List<ContentBlock>
+            try
             {
-                new TextContentBlock { Text = _text.Describe($"Photo taken at {DateTime.Now:HH:mm:ss}.") },
-                ImageContentBlock.FromBytes(jpeg, "image/jpeg")
-            };
+                byte[] jpeg = _actions.TakePhoto();
+                CallToolResult result = CreateResult(_text.Describe($"Photo taken at {DateTime.Now:HH:mm:ss}."));
+                result.Content.Add(ImageContentBlock.FromBytes(jpeg, "image/jpeg"));
+                return result;
+            }
+            catch (CozmoException exception)
+            {
+                return ToolCalls.CreateError(exception.Message);
+            }
         }
 
         // ---------------------------------------------------------------- Moves
@@ -71,56 +77,56 @@ namespace Cozmos.Api.Mcp
         [Description("Drives straight, at about 50 mm per second. He stops early at an edge in front of him, when " +
             "picked up, or when contact is lost, and says so. He CANNOT sense obstacles, or an edge behind him. " +
             "If something blocks him, his tracks may slip, and then the distance is wrong.")]
-        public Task<string> Drive(
-            [Description("Millimeters. Positive is forward, and negative is backward.")]
+        public Task<CallToolResult> Drive(
+            [Description("Millimeters, from -100 to 500. Positive is forward, and negative is backward.")]
             [Range(CozmoActions.MinDistanceMm, CozmoActions.MaxDistanceMm)] float distanceMm,
             [Description(BackgroundText)] bool background = false,
             CancellationToken cancel = default)
         {
-            return _text.Describe(_actions.Drive(distanceMm, background, cancel));
+            return Answer(() => _text.Describe(_actions.Drive(distanceMm, background, cancel)));
         }
 
         [McpServerTool(Name = "turn")]
         [Description("Turns on the spot. This is also how he looks to the side.")]
-        public Task<string> Turn(
-            [Description("Positive is left, and negative is right.")]
+        public Task<CallToolResult> Turn(
+            [Description("From -360 to 360. Positive is left, and negative is right.")]
             [Range(-CozmoActions.MaxTurnDegrees, CozmoActions.MaxTurnDegrees)] float degrees,
             [Description(BackgroundText)] bool background = false,
             CancellationToken cancel = default)
         {
-            return _text.Describe(_actions.Turn(degrees, background, cancel));
+            return Answer(() => _text.Describe(_actions.Turn(degrees, background, cancel)));
         }
 
         [McpServerTool(Name = "move_head", Idempotent = true)]
         [Description("Tilts his head to an angle, which also aims his camera.")]
-        public Task<string> MoveHead(
-            [Description("0 is level, and positive is up.")]
+        public Task<CallToolResult> MoveHead(
+            [Description("From -25 (down) to 44.5 (up). 0 is level.")]
             [Range(CozmoRobot.MinHeadDegrees, CozmoRobot.MaxHeadDegrees)] float degrees,
             CancellationToken cancel = default)
         {
-            return _text.Describe(_actions.MoveHead(degrees, cancel));
+            return Answer(() => _text.Describe(_actions.MoveHead(degrees, cancel)));
         }
 
         [McpServerTool(Name = "move_arm", Idempotent = true)]
         [Description("Moves his arm to a height. When it is up, it can block his camera.")]
-        public Task<string> MoveArm(
-            [Description("Millimeters. 32 is down, and 92 is up.")]
+        public Task<CallToolResult> MoveArm(
+            [Description("Millimeters, from 32 (down) to 92 (up).")]
             [Range(CozmoRobot.MinArmHeightMm, CozmoRobot.MaxArmHeightMm)] float heightMm,
             CancellationToken cancel = default)
         {
-            return _text.Describe(_actions.MoveArm(heightMm, cancel));
+            return Answer(() => _text.Describe(_actions.MoveArm(heightMm, cancel)));
         }
 
         [McpServerTool(Name = "react")]
         [Description("A short performance of 2 to 8 seconds, with his eyes, head, arm, lights and sounds. ShakeHead, " +
             "HappyWiggle, Celebrate, Startled, Tantrum, LookAround, Sneak and Dizzy also use his wheels. " +
             "Nod means yes, and ShakeHead means no. FallAsleep lasts until WakeUp or another emotion or reaction.")]
-        public Task<string> React(
+        public Task<CallToolResult> React(
             Reaction reaction,
             [Description(BackgroundText)] bool background = false,
             CancellationToken cancel = default)
         {
-            return _text.Describe(_actions.React(reaction, background, cancel));
+            return Answer(() => _text.Describe(_actions.React(reaction, background, cancel)));
         }
 
         [McpServerTool(Name = "stop", Idempotent = true)]
@@ -135,22 +141,27 @@ namespace Cozmos.Api.Mcp
 
         [McpServerTool(Name = "set_emotion", Idempotent = true)]
         [Description("Changes how his eyes look. They stay that way until the next change.")]
-        public Task<string> SetEmotion(Emotion emotion)
+        public Task<CallToolResult> SetEmotion(Emotion emotion)
         {
-            return _text.Describe(_actions.SetEmotion(emotion));
+            return Answer(() => _text.Describe(_actions.SetEmotion(emotion)));
         }
 
         [McpServerTool(Name = "say")]
         [Description("Makes a sound: a chirp, spoken words, or both. The chirp comes first. If he is already " +
             "talking, it waits for its turn. Give at least one of text, chirp and volumePercent.")]
-        public async Task<string> Say(
+        public Task<CallToolResult> Say(
             [Description("Plain words to speak out loud, without emoji or formatting.")]
             [StringLength(CozmoActions.MaxSpeechLength)] string? text = null,
             [Description("A short sound without words. Reactions already include one.")] Chirp? chirp = null,
-            [Description("How loud he is from now on. His owner may have set a lower limit.")]
+            [Description("From 0 to 100: how loud he is from now on. His owner may have set a lower limit.")]
             [Range(0, 100)] int? volumePercent = null,
             [Description(BackgroundText)] bool background = false,
             CancellationToken cancel = default)
+        {
+            return Answer(() => SayAll(text, chirp, volumePercent, background, cancel));
+        }
+
+        private async Task<string> SayAll(string? text, Chirp? chirp, int? volumePercent, bool background, CancellationToken cancel)
         {
             if (text == null && chirp == null && volumePercent == null)
             {
@@ -177,10 +188,15 @@ namespace Cozmos.Api.Mcp
         [McpServerTool(Name = "show", Idempotent = true)]
         [Description("Shows text or a symbol on his small screen, instead of his eyes. Without either, his eyes come " +
             "back right away.")]
-        public Task<string> Show(
+        public Task<CallToolResult> Show(
             [Description("Long text scrolls by.")] [StringLength(CozmoRobot.MaxTextLength)] string? text = null,
             Icon? icon = null,
-            [Range(1, CozmoRobot.MaxShowSeconds)] float seconds = 5)
+            [Description("From 1 to 60.")] [Range(1, CozmoRobot.MaxShowSeconds)] float seconds = 5)
+        {
+            return Answer(() => ShowOnScreen(text, icon, seconds));
+        }
+
+        private Task<string> ShowOnScreen(string? text, Icon? icon, float seconds)
         {
             if (text != null && icon != null)
             {
@@ -196,7 +212,7 @@ namespace Cozmos.Api.Mcp
         [McpServerTool(Name = "set_lights", Idempotent = true)]
         [Description("Sets the three lights along his back. A color is a name such as Red, or a code such as #FF8000. " +
             "Black is off.")]
-        public async Task<string> SetLights(
+        public Task<CallToolResult> SetLights(
             string front,
             [Description("The same as the front if left out.")] string? middle = null,
             [Description("The same as the front if left out.")] string? back = null,
@@ -204,12 +220,40 @@ namespace Cozmos.Api.Mcp
             [Description("Turns the small red lights on both sides on or off. They stay as they are if left out.")]
             bool? sides = null)
         {
+            return Answer(() => SetAllLights(front, middle, back, effect, sides));
+        }
+
+        private async Task<string> SetAllLights(string front, string? middle, string? back, LightEffect effect, bool? sides)
+        {
             string text = (await _actions.SetBackLights(front, middle, back, effect)).Message + ".";
             if (sides != null)
             {
                 text += " " + (await _actions.SetSideLights(sides.Value, sides.Value, effect)).Message + ".";
             }
             return _text.Describe(text);
+        }
+
+        // ---------------------------------------------------------------- Answers
+
+        /// <summary>
+        /// Turns a refusal into an error that the LLM can read. If the exception left our code
+        /// instead, Visual Studio would pause the whole program each time.
+        /// </summary>
+        private static async Task<CallToolResult> Answer(Func<Task<string>> action)
+        {
+            try
+            {
+                return CreateResult(await action());
+            }
+            catch (CozmoException exception)
+            {
+                return ToolCalls.CreateError(exception.Message);
+            }
+        }
+
+        private static CallToolResult CreateResult(string text)
+        {
+            return new CallToolResult { Content = new List<ContentBlock> { new TextContentBlock { Text = text } } };
         }
     }
 }

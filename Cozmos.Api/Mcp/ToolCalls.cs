@@ -34,7 +34,7 @@ namespace Cozmos.Api.Mcp
         }
 
         /// <summary>Without this, the LLM would only hear that there was an error, but not which.</summary>
-        private static CallToolResult CreateError(string message)
+        public static CallToolResult CreateError(string message)
         {
             return new CallToolResult
             {

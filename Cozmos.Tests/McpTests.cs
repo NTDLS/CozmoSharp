@@ -2,6 +2,7 @@ using System.Net.Sockets;
 using System.Text.Json;
 using Cozmos.Api;
 using Cozmos.Api.Events;
+using Cozmos.Api.Mcp;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Client;
@@ -53,6 +54,40 @@ namespace Cozmos.Tests
             Assert.AreEqual(16, GetInput(tools, "react", "reaction").GetProperty("enum").GetArrayLength());
             Assert.Contains("Heart", GetInput(tools, "show", "icon").GetRawText());
             Assert.DoesNotContain("cancel", tools.Single(tool => tool.Name == "drive").JsonSchema.GetRawText());
+        }
+
+        [TestMethod]
+        public async Task WritesEveryLimitInWords()
+        {
+            await using McpClient client = await Connect();
+            foreach (McpClientTool tool in await client.ListToolsAsync())
+            {
+                if (!tool.JsonSchema.TryGetProperty("properties", out JsonElement inputs))
+                {
+                    continue;
+                }
+                foreach (JsonProperty input in inputs.EnumerateObject())
+                {
+                    // Not every LLM gets to see these two, but they all see the description.
+                    foreach (string limit in new[] { "minimum", "maximum" })
+                    {
+                        if (input.Value.TryGetProperty(limit, out JsonElement number))
+                        {
+                            Assert.Contains(number.GetRawText(), input.Value.GetProperty("description").GetString()!, $"{tool.Name} {input.Name}");
+                        }
+                    }
+                }
+            }
+        }
+
+        [TestMethod]
+        public async Task ARefusalIsAnAnswerAndNotAnException()
+        {
+            CozmoTools tools = ActivatorUtilities.CreateInstance<CozmoTools>(_app.Services);
+            Assert.IsTrue((await tools.Drive(-200)).IsError);
+            Assert.IsTrue((await tools.Say()).IsError);
+            Assert.IsTrue((await tools.SetLights("Purplish")).IsError);
+            Assert.IsTrue(tools.TakePicture().IsError);
         }
 
         [TestMethod]
