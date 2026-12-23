@@ -12,3 +12,7 @@ Cozmos.WinForms/bin/
 Cozmos.WinForms/obj/
 
 *.user
+
+Cozmos.Api/bin/
+
+Cozmos.Api/obj/
