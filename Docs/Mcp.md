@@ -33,7 +33,9 @@ Anything with a * is required.
 |---|---|---|
 | `get_status` | | How he is right now, and what is new. |
 | `get_events` | `count` (20) | Earlier events, such as words he heard. |
-| `take_picture` | | A photo from his camera, with where he was looking. |
+| `take_picture` | | A photo from his camera with a ruler: degrees to turn on top, and yellow distance lines on the floor. |
+| `scan_sides` | | Photos to the left, ahead and to the right in one picture, with rulers. Then he turns back. |
+| `scan_circle` | | The same in a full circle, with 8 photos. Much slower. |
 
 ### Moves
 

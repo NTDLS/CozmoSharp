@@ -42,7 +42,7 @@ namespace Cozmos.Tests
             IList<McpClientTool> tools = await client.ListToolsAsync();
             string[] names =
             {
-                "get_status", "get_events", "take_picture", "drive", "turn", "move_head", "move_arm", "react", "stop",
+                "get_status", "get_events", "take_picture", "scan_sides", "scan_circle", "drive", "turn", "move_head", "move_arm", "react", "stop",
                 "set_emotion", "say", "show", "set_lights", "slow_tool"
             };
             CollectionAssert.AreEquivalent(names, tools.Select(tool => tool.Name).ToArray());
@@ -87,7 +87,8 @@ namespace Cozmos.Tests
             Assert.IsTrue((await tools.Drive(-200)).IsError);
             Assert.IsTrue((await tools.Say()).IsError);
             Assert.IsTrue((await tools.SetLights("Purplish")).IsError);
-            Assert.IsTrue(tools.TakePicture().IsError);
+            Assert.IsTrue((await tools.TakePicture()).IsError);
+            Assert.IsTrue((await tools.ScanSides()).IsError);
         }
 
         [TestMethod]
@@ -97,6 +98,8 @@ namespace Cozmos.Tests
         [DataRow("turn", "{\"degrees\": -400}", "between -360 and 360")]
         [DataRow("react", "{\"reaction\": \"Jump\"}", "one of the names")]
         [DataRow("take_picture", "{}", "not connected")]
+        [DataRow("scan_sides", "{}", "not connected")]
+        [DataRow("scan_circle", "{}", "not connected")]
         [DataRow("say", "{}", "at least one")]
         [DataRow("set_lights", "{\"front\": \"Purplish\"}", "not a color")]
         public async Task ExplainsErrors(string tool, string arguments, string expected)

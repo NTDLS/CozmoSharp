@@ -16,6 +16,8 @@ namespace Cozmos.Api
             "- Distances are in millimeters and angles in degrees. Forward, left and up are positive.\n" +
             "- He has no distance sensor, so he cannot sense walls, furniture, people or pets. " +
             "Take a photo before driving somewhere new.\n" +
+            "- To find something, scan first instead of turning and taking photos one at a time. Then make one turn " +
+            "and one drive with the numbers in the picture.\n" +
             "- He senses an edge in front of him and stops, but he cannot sense one behind him. " +
             "Only drive backward over ground he has just covered.\n" +
             "- His head only tilts. To look to the side, turn all of him.\n" +

@@ -6,6 +6,7 @@ using Cozmos.Library;
 using Cozmos.Library.Face;
 using Cozmos.Library.Reactions;
 using Cozmos.Library.Speech;
+using Cozmos.Library.Vision;
 using Icon = Cozmos.Library.Face.Icon;  // Windows also has something called Icon
 
 namespace Cozmos.Api
@@ -50,6 +51,32 @@ namespace Cozmos.Api
         {
             CheckConnected();
             return _robot.TakePhoto();
+        }
+
+        /// <summary>A photo with a scale for turning and lines on the floor for the distance.</summary>
+        public byte[] TakePhotoWithRuler()
+        {
+            CheckConnected();
+            Photo photo = _robot.TakePhotoWithDirection();
+            return PhotoSheet.Draw(new List<Photo> { photo }, photo.HeadingDegrees);
+        }
+
+        /// <summary>
+        /// Looks around, and returns all photos in one JPEG file. It is null if he was stopped
+        /// before the first photo.
+        /// </summary>
+        /// <param name="fullCircle">False only looks ahead, left and right.</param>
+        /// <param name="cancel">Cancelled when the caller no longer waits.</param>
+        public async Task<(Job Job, byte[]? Jpeg)> Scan(bool fullCircle, CancellationToken cancel)
+        {
+            byte[]? jpeg = null;
+            Job job = await Run(fullCircle ? "Scan all around" : "Scan both sides", true, false, cancel, () =>
+            {
+                ScanResult result = fullCircle ? _robot.ScanCircle() : _robot.ScanSides();
+                jpeg = result.Photos.Count == 0 ? null : result.DrawSheet();
+                return (result.IsComplete, result.Message);
+            });
+            return (job, jpeg);
         }
 
         // ---------------------------------------------------------------- Moves

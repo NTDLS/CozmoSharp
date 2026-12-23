@@ -1,0 +1,40 @@
+namespace Cozmos.Library.Vision
+{
+    /// <summary>Works out where in a photo something appears, from its direction and distance.</summary>
+    public static class CameraView
+    {
+        /// <summary>
+        /// How strongly his camera magnifies, in pixels. 289 means that it sees 58 degrees from
+        /// left to right.
+        /// </summary>
+        private const float FocalLength = 289;
+
+        /// <summary>His camera points down a little, even when his head is level.</summary>
+        private const float CameraTiltDegrees = -4;
+
+        /// <summary>About how high his camera is above the floor.</summary>
+        private const float CameraHeightMm = 45;
+
+        /// <summary>How far to each side he can see, in degrees.</summary>
+        public static readonly float HalfWidthDegrees =
+            float.RadiansToDegrees(MathF.Atan(Camera.Width / 2f / FocalLength));
+
+        /// <summary>Pixels from the left edge. Positive degrees are to his left.</summary>
+        public static float GetColumn(float degreesLeft)
+        {
+            return Camera.Width / 2f - FocalLength * MathF.Tan(float.DegreesToRadians(degreesLeft));
+        }
+
+        /// <summary>
+        /// Pixels from the top edge for a point on a flat floor. It can be outside the photo.
+        /// </summary>
+        /// <param name="distanceMm">How far ahead of his camera it is.</param>
+        /// <param name="tiltDegrees">How far his head looks up.</param>
+        public static float GetFloorRow(float distanceMm, float tiltDegrees)
+        {
+            float down = MathF.Atan(CameraHeightMm / distanceMm)
+                + float.DegreesToRadians(tiltDegrees + CameraTiltDegrees);
+            return Camera.Height / 2f + FocalLength * MathF.Tan(down);
+        }
+    }
+}

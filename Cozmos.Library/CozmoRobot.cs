@@ -60,6 +60,7 @@ namespace Cozmos.Library
         private Connection? _connection;
         private Reflexes? _reflexes;
         private Mover? _mover;
+        private Scanner? _scanner;
         private FramePlayer? _framePlayer;
         private Camera? _camera;
         private Timer? _watchdog;
@@ -153,6 +154,7 @@ namespace Cozmos.Library
             _reflexes = new Reflexes(SendWheelSpeeds, () => _clock.Elapsed);
             _mover = new Mover(_reflexes, () => _sensors, Thread.Sleep);
             _camera = new Camera(Send);
+            _scanner = new Scanner(_mover, TakeSteadyPhoto, () => _sensors);
             try
             {
                 if (!_connection.LocalAddress.ToString().StartsWith(CozmoWifi.AddressStart))
@@ -198,6 +200,7 @@ namespace Cozmos.Library
             _connection = null;
             _reflexes = null;
             _mover = null;
+            _scanner = null;
             _camera = null;
             _sensors = null;
             _headTarget = null;
@@ -251,6 +254,7 @@ namespace Cozmos.Library
         public void Stop()
         {
             _reactionPlayer.Cancel();
+            _scanner?.Cancel();
             _mover?.Cancel();
             _reflexes?.Stop();
             Send(Commands.StopAllMotors());
@@ -404,6 +408,45 @@ namespace Cozmos.Library
         {
             byte[]? jpeg = _camera?.WaitForNewJpeg(PhotoTimeout);
             return jpeg ?? throw new CozmoException("Cozmo's camera did not send a picture.");
+        }
+
+        /// <summary>The same, together with where he was looking.</summary>
+        public Photo TakePhotoWithDirection()
+        {
+            byte[] jpeg = TakePhoto();
+            SensorState sensors = _sensors ?? throw new CozmoException("Cozmo is not connected.");
+            return new Photo(jpeg, sensors.HeadingDegrees, sensors.HeadAngleDegrees + sensors.PitchDegrees);
+        }
+
+        /// <summary>
+        /// Turns to look ahead, left and right, and then back to where he faced. He takes a photo
+        /// each time. His head stays as it is.
+        /// </summary>
+        public ScanResult ScanSides()
+        {
+            return RunAlone(() => GetScanner().ScanSides());
+        }
+
+        /// <summary>The same, but in a full circle, which takes a lot longer.</summary>
+        public ScanResult ScanCircle()
+        {
+            return RunAlone(() => GetScanner().ScanCircle());
+        }
+
+        private Scanner GetScanner()
+        {
+            if (_sensors != null && _sensors.IsOnCharger)
+            {
+                throw new CozmoException("Cozmo is on his charger, where he cannot turn. Drive him forward first.");
+            }
+            return _scanner ?? throw new CozmoException("Cozmo is not connected.");
+        }
+
+        /// <summary>The next picture can still be blurred from the turn, so this uses the one after it.</summary>
+        private Photo TakeSteadyPhoto()
+        {
+            TakePhoto();
+            return TakePhotoWithDirection();
         }
 
         /// <summary>

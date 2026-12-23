@@ -30,12 +30,13 @@ namespace Cozmos.Api.Controllers
         /// Takes a photo and returns it as a JPEG file. The headers Cozmo-Heading-Degrees and
         /// Cozmo-Head-Degrees say which way he was looking.
         /// </summary>
+        /// <param name="ruler">Adds a scale for turning, and lines on the floor for the distance.</param>
         [HttpGet("photo")]
         [Produces("image/jpeg", "application/json")]
         [ProducesResponseType<FileResult>(StatusCodes.Status200OK, "image/jpeg")]
-        public FileContentResult GetPhoto()
+        public FileContentResult GetPhoto(bool ruler = false)
         {
-            byte[] jpeg = Actions.TakePhoto();
+            byte[] jpeg = ruler ? Actions.TakePhotoWithRuler() : Actions.TakePhoto();
             StatusReply status = Actions.GetStatus();
             Response.Headers["Cozmo-Heading-Degrees"] = status.HeadingDegrees?.ToString(CultureInfo.InvariantCulture);
             Response.Headers["Cozmo-Head-Degrees"] = status.HeadDegrees?.ToString(CultureInfo.InvariantCulture);

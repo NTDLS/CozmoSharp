@@ -45,6 +45,7 @@ They are under `Cozmo` in `Cozmos.Api/appsettings.json`. Restart the API after a
 |---|---|
 | `GET /status` | How he is right now: connection, dangers, position, head, arm, battery, emotion and running jobs. |
 | `GET /photo` | A JPEG file. The headers `Cozmo-Heading-Degrees` and `Cozmo-Head-Degrees` say where he looked. It is black in a dark room. |
+| `GET /photo?ruler=true` | The same with a scale: the numbers on top are degrees to turn, and the yellow lines show how far away the floor is. |
 | `GET /events?after=0&kind=Heard` | What happened since an event id, oldest first. Both parts are optional. |
 | `GET /jobs/{id}` | Whether a background job is done, and what happened. |
 
@@ -65,6 +66,8 @@ The last 500 events are kept until the API stops.
 |---|---|---|
 | `POST /drive` | `{ "distanceMm": 100 }` | -100 to 500. Negative is backward. |
 | `POST /turn` | `{ "degrees": 90 }` | -360 to 360. Positive is left. |
+| `POST /scan/sides` | | Photos to the left, ahead and to the right, as one JPEG file with rulers. Then he turns back. |
+| `POST /scan/circle` | | The same in a full circle, with 8 photos. Much slower. |
 | `POST /head` | `{ "degrees": 20 }` | -25 to 44.5 |
 | `POST /arm` | `{ "heightMm": 60 }` | 32 (down) to 92 (up) |
 | `POST /react` | `{ "reaction": "Greet" }` | See the lists in [Library.md](Library.md). |

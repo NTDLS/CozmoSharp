@@ -105,6 +105,10 @@ Pictures and text stay for up to 60 seconds, to protect his screen.
 |---|---|
 | `TakePhoto()` | Waits for the next picture and returns it as a JPEG file, 320 x 240. |
 | `LatestJpeg` | The newest picture, or null. This never waits. |
+| `TakePhotoWithDirection()` | A `Photo`: the JPEG file, and which way he was looking. |
+| `ScanSides()` | Takes photos ahead, left and right, and turns back. Returns a `ScanResult`. |
+| `ScanCircle()` | The same in a full circle, with 8 photos. |
+| `ScanResult.DrawSheet()` | All photos in one JPEG file, with a ruler on each. `PhotoSheet.Draw` does the same for any photos. |
 
 The brightness adjusts by itself, but in a dark room the pictures are black.
 

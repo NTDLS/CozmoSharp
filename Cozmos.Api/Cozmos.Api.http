@@ -7,6 +7,9 @@ GET {{cozmo}}/status
 GET {{cozmo}}/photo
 
 ###
+POST {{cozmo}}/scan/sides
+
+###
 GET {{cozmo}}/events?after=0
 
 ###

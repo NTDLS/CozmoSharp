@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using Cozmos.Api.Events;
+using Cozmos.Api.Jobs;
 using Cozmos.Library;
 using Cozmos.Library.Face;
 using Cozmos.Library.Reactions;
@@ -20,6 +21,14 @@ namespace Cozmos.Api.Mcp
     {
         private const string BackgroundText =
             "True returns at once, while he is still busy. False returns when he is done.";
+
+        private const string RulerText =
+            "The numbers above a photo are the degrees to give to turn, to face what is below them. The yellow lines " +
+            "are where the floor is that far from his camera, so read the distance where an object touches the floor. " +
+            "It is an estimate for a flat floor. Drive a little less than that, and then look again.";
+
+        private const string ScanText =
+            "His head stays as it is, so level it first with move_head if he looks up or down. ";
 
         private readonly CozmoActions _actions;
         private readonly EventLog _events;
@@ -55,20 +64,39 @@ namespace Cozmos.Api.Mcp
         [McpServerTool(Name = "take_picture", ReadOnly = true)]
         [Description("Takes a photo with the camera in his head, about 5 cm above the floor. He looks where his " +
             "head and body point. Take one before you drive somewhere new, because he cannot sense obstacles. " +
-            "In a dark room the photo is black.")]
-        public CallToolResult TakePicture()
+            "In a dark room the photo is black. " + RulerText)]
+        public Task<CallToolResult> TakePicture()
         {
-            try
+            return AnswerWithPicture(() =>
             {
-                byte[] jpeg = _actions.TakePhoto();
-                CallToolResult result = CreateResult(_text.Describe($"Photo taken at {DateTime.Now:HH:mm:ss}."));
-                result.Content.Add(ImageContentBlock.FromBytes(jpeg, "image/jpeg"));
-                return result;
-            }
-            catch (CozmoException exception)
+                byte[] jpeg = _actions.TakePhotoWithRuler();
+                return Task.FromResult<(string, byte[]?)>(($"Photo taken at {DateTime.Now:HH:mm:ss}.", jpeg));
+            });
+        }
+
+        [McpServerTool(Name = "scan_sides")]
+        [Description("The quick way to look for something. Takes photos ahead, to the left and to the right, and turns " +
+            "back again. You get all three in one picture, from left to right, about 145 degrees wide. " + ScanText + RulerText)]
+        public Task<CallToolResult> ScanSides(CancellationToken cancel = default)
+        {
+            return Scan(false, cancel);
+        }
+
+        [McpServerTool(Name = "scan_circle")]
+        [Description("Looks all around, which takes much longer than scan_sides. Turns in a full circle, and you get " +
+            "8 photos in one picture. " + ScanText + RulerText)]
+        public Task<CallToolResult> ScanCircle(CancellationToken cancel = default)
+        {
+            return Scan(true, cancel);
+        }
+
+        private Task<CallToolResult> Scan(bool fullCircle, CancellationToken cancel)
+        {
+            return AnswerWithPicture(async () =>
             {
-                return ToolCalls.CreateError(exception.Message);
-            }
+                (Job job, byte[]? jpeg) = await _actions.Scan(fullCircle, cancel);
+                return (ToolText.DescribeJob(job), jpeg);
+            });
         }
 
         // ---------------------------------------------------------------- Moves
@@ -244,6 +272,25 @@ namespace Cozmos.Api.Mcp
             try
             {
                 return CreateResult(await action());
+            }
+            catch (CozmoException exception)
+            {
+                return ToolCalls.CreateError(exception.Message);
+            }
+        }
+
+        /// <summary>The same for a text with a picture. The picture can be null.</summary>
+        private async Task<CallToolResult> AnswerWithPicture(Func<Task<(string Text, byte[]? Jpeg)>> action)
+        {
+            try
+            {
+                (string text, byte[]? jpeg) = await action();
+                CallToolResult result = CreateResult(_text.Describe(text));
+                if (jpeg != null)
+                {
+                    result.Content.Add(ImageContentBlock.FromBytes(jpeg, "image/jpeg"));
+                }
+                return result;
             }
             catch (CozmoException exception)
             {
