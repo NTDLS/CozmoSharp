@@ -150,7 +150,7 @@ namespace Cozmos.Library.Vision
             {
                 return new CubeLiftResult(false, "He was told to stop");
             }
-            MoveResult back = _mover.DriveDistance(-BackUpMm);
+            MoveResult back = _mover.DriveDistance(-BackUpMm, Speed.Slow);
             return new CubeLiftResult(back.IsComplete, back.IsComplete
                 ? "Lowered his arm and backed away"
                 : $"Lowered his arm, but could not back away. {back.Message}");
@@ -225,14 +225,14 @@ namespace Cozmos.Library.Vision
             float left = cube.LeftMm + Distance * sin;
 
             float direction = float.RadiansToDegrees(MathF.Atan2(left, ahead));
-            MoveResult move = _mover.Turn(direction);
+            MoveResult move = _mover.Turn(direction, Speed.Normal);
             if (move.IsComplete)
             {
-                move = _mover.DriveDistance(MathF.Sqrt(ahead * ahead + left * left));
+                move = _mover.DriveDistance(MathF.Sqrt(ahead * ahead + left * left), Speed.Normal);
             }
             if (move.IsComplete)
             {
-                move = _mover.Turn(MathF.IEEERemainder(-cube.SideAngleDegrees - direction, 360));
+                move = _mover.Turn(MathF.IEEERemainder(-cube.SideAngleDegrees - direction, 360), Speed.Normal);
             }
             return move;
         }
@@ -291,7 +291,7 @@ namespace Cozmos.Library.Vision
                 return problem;
             }
 
-            MoveResult push = _mover.DriveDistance(PushMm);
+            MoveResult push = _mover.DriveDistance(PushMm, Speed.Slow);
             return push.IsComplete ? "" : push.Message;
         }
 
@@ -307,7 +307,7 @@ namespace Cozmos.Library.Vision
             {
                 return "he was told to stop";
             }
-            MoveResult back = _mover.DriveDistance(-BackUpMm);
+            MoveResult back = _mover.DriveDistance(-BackUpMm, Speed.Slow);
             return back.IsComplete ? "" : back.Message;
         }
 

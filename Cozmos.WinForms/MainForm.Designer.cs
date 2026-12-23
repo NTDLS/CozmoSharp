@@ -55,6 +55,7 @@ namespace Cozmos.WinForms
             driveDistanceButton = new Button();
             angleNumber = new NumericUpDown();
             turnAngleButton = new Button();
+            speedList = new ComboBox();
             chirpList = new ComboBox();
             chirpButton = new Button();
             lightColorList = new ComboBox();
@@ -440,12 +441,21 @@ namespace Cozmos.WinForms
             turnAngleButton.UseVisualStyleBackColor = true;
             turnAngleButton.Click += TurnAngleButton_Click;
             // 
+            // speedList
+            // 
+            speedList.Location = new Point(378, 6);
+            speedList.Name = "speedList";
+            speedList.Size = new Size(90, 23);
+            speedList.TabIndex = 4;
+            speedList.DropDownStyle = ComboBoxStyle.DropDownList;
+            speedList.SelectionChangeCommitted += SpeedList_SelectionChangeCommitted;
+            // 
             // chirpList
             // 
             chirpList.Location = new Point(504, 6);
             chirpList.Name = "chirpList";
             chirpList.Size = new Size(100, 23);
-            chirpList.TabIndex = 4;
+            chirpList.TabIndex = 5;
             chirpList.DropDownStyle = ComboBoxStyle.DropDownList;
             // 
             // chirpButton
@@ -453,7 +463,7 @@ namespace Cozmos.WinForms
             chirpButton.Location = new Point(610, 4);
             chirpButton.Name = "chirpButton";
             chirpButton.Size = new Size(64, 28);
-            chirpButton.TabIndex = 5;
+            chirpButton.TabIndex = 6;
             chirpButton.Text = "Chirp";
             chirpButton.UseVisualStyleBackColor = true;
             chirpButton.Click += ChirpButton_Click;
@@ -463,7 +473,7 @@ namespace Cozmos.WinForms
             lightColorList.Location = new Point(692, 6);
             lightColorList.Name = "lightColorList";
             lightColorList.Size = new Size(90, 23);
-            lightColorList.TabIndex = 6;
+            lightColorList.TabIndex = 7;
             lightColorList.DropDownStyle = ComboBoxStyle.DropDownList;
             // 
             // lightEffectList
@@ -471,7 +481,7 @@ namespace Cozmos.WinForms
             lightEffectList.Location = new Point(788, 6);
             lightEffectList.Name = "lightEffectList";
             lightEffectList.Size = new Size(84, 23);
-            lightEffectList.TabIndex = 7;
+            lightEffectList.TabIndex = 8;
             lightEffectList.DropDownStyle = ComboBoxStyle.DropDownList;
             // 
             // lightsButton
@@ -479,7 +489,7 @@ namespace Cozmos.WinForms
             lightsButton.Location = new Point(878, 4);
             lightsButton.Name = "lightsButton";
             lightsButton.Size = new Size(74, 28);
-            lightsButton.TabIndex = 8;
+            lightsButton.TabIndex = 9;
             lightsButton.Text = "Lights";
             lightsButton.UseVisualStyleBackColor = true;
             lightsButton.Click += LightsButton_Click;
@@ -500,6 +510,7 @@ namespace Cozmos.WinForms
             actionsPanel.Controls.Add(driveDistanceButton);
             actionsPanel.Controls.Add(angleNumber);
             actionsPanel.Controls.Add(turnAngleButton);
+            actionsPanel.Controls.Add(speedList);
             actionsPanel.Controls.Add(chirpList);
             actionsPanel.Controls.Add(chirpButton);
             actionsPanel.Controls.Add(lightColorList);
@@ -620,6 +631,7 @@ namespace Cozmos.WinForms
         private Button driveDistanceButton;
         private NumericUpDown angleNumber;
         private Button turnAngleButton;
+        private ComboBox speedList;
         private ComboBox chirpList;
         private Button chirpButton;
         private ComboBox lightColorList;

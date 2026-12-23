@@ -1,3 +1,5 @@
+using Cozmos.Library;
+
 namespace Cozmos.WinForms
 {
     /// <summary>
@@ -5,12 +7,6 @@ namespace Cozmos.WinForms
     /// </summary>
     public class Steering
     {
-        /// <summary>Millimeters per second.</summary>
-        private const float DriveSpeed = 50;
-
-        /// <summary>Added to one wheel and taken from the other.</summary>
-        private const float TurnSpeed = 30;
-
         private readonly Func<float, float, bool> _drive;
         private readonly Action _stop;
         private readonly HashSet<Direction> _held = new HashSet<Direction>();
@@ -22,6 +18,8 @@ namespace Cozmos.WinForms
             _drive = drive;
             _stop = stop;
         }
+
+        public Speed Speed { get; set; } = Speed.Normal;
 
         /// <summary>True if he was stopped by a danger, and the controls are still held.</summary>
         public bool IsRefused { get; private set; }
@@ -72,8 +70,10 @@ namespace Cozmos.WinForms
 
             float forward = Amount(Direction.Forward) - Amount(Direction.Backward);
             float right = Amount(Direction.Right) - Amount(Direction.Left);
-            float leftWheel = forward * DriveSpeed + right * TurnSpeed;
-            float rightWheel = forward * DriveSpeed - right * TurnSpeed;
+            float driveSpeed = Speeds.GetDriveSpeed(Speed);
+            float turnSpeed = Speeds.GetTurnSpeed(Speed);
+            float leftWheel = forward * driveSpeed + right * turnSpeed;
+            float rightWheel = forward * driveSpeed - right * turnSpeed;
 
             if (IsRefused && leftWheel == 0 && rightWheel == 0)
             {

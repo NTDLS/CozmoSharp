@@ -114,22 +114,22 @@ namespace Cozmos.Api
 
         // ---------------------------------------------------------------- Moves
 
-        public Task<Job> Drive(float distanceMm, bool inBackground, CancellationToken cancel)
+        public Task<Job> Drive(float distanceMm, Speed speed, bool inBackground, CancellationToken cancel)
         {
             CheckRange("The distance", distanceMm, MinDistanceMm, MaxDistanceMm);
             return Run($"Drive {distanceMm} mm", true, inBackground, cancel, () =>
             {
-                MoveResult result = _robot.DriveDistance(distanceMm);
+                MoveResult result = _robot.DriveDistance(distanceMm, speed);
                 return (result.IsComplete, result.Message);
             });
         }
 
-        public Task<Job> Turn(float degrees, bool inBackground, CancellationToken cancel)
+        public Task<Job> Turn(float degrees, Speed speed, bool inBackground, CancellationToken cancel)
         {
             CheckRange("The angle", degrees, -MaxTurnDegrees, MaxTurnDegrees);
             return Run($"Turn {degrees} degrees", true, inBackground, cancel, () =>
             {
-                MoveResult result = _robot.Turn(degrees);
+                MoveResult result = _robot.Turn(degrees, speed);
                 return (result.IsComplete, result.Message);
             });
         }

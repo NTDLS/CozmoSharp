@@ -15,21 +15,21 @@ namespace Cozmos.Api.Controllers
         }
 
         /// <summary>
-        /// Drives straight at about 50 mm per second. He stops early at an edge, when picked up, or
+        /// Drives straight. He stops early at an edge, when picked up, or
         /// when contact is lost, but he cannot sense obstacles. If something blocks him, his tracks
         /// may slip, and then the distance is wrong.
         /// </summary>
         [HttpPost("drive")]
         public Task<ActionReply> Drive(DriveRequest request)
         {
-            return Reply(Actions.Drive(request.DistanceMm, request.Background, CallerLeft));
+            return Reply(Actions.Drive(request.DistanceMm, request.Speed, request.Background, CallerLeft));
         }
 
         /// <summary>Turns on the spot.</summary>
         [HttpPost("turn")]
         public Task<ActionReply> Turn(TurnRequest request)
         {
-            return Reply(Actions.Turn(request.Degrees, request.Background, CallerLeft));
+            return Reply(Actions.Turn(request.Degrees, request.Speed, request.Background, CallerLeft));
         }
 
         /// <summary>

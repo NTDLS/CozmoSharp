@@ -32,6 +32,8 @@ namespace Cozmos.WinForms
 
             AddReactionButtons();
             volumeNumber.Value = _robot.VolumePercent;
+            speedList.DataSource = Enum.GetValues<Speed>();
+            speedList.SelectedItem = _steering.Speed;
             emotionList.DataSource = Enum.GetValues<Emotion>();
             iconList.DataSource = Enum.GetValues<Icon>();
             chirpList.DataSource = Enum.GetValues<Chirp>();
@@ -248,13 +250,19 @@ namespace Cozmos.WinForms
         private async void DriveDistanceButton_Click(object? sender, EventArgs e)
         {
             float millimeters = (float)distanceNumber.Value;
-            await RunMove(driveDistanceButton, () => _robot.DriveDistance(millimeters));
+            await RunMove(driveDistanceButton, () => _robot.DriveDistance(millimeters, _steering.Speed));
         }
 
         private async void TurnAngleButton_Click(object? sender, EventArgs e)
         {
             float degrees = (float)angleNumber.Value;
-            await RunMove(turnAngleButton, () => _robot.Turn(degrees));
+            await RunMove(turnAngleButton, () => _robot.Turn(degrees, _steering.Speed));
+        }
+
+        /// <summary>This is also for driving by hand.</summary>
+        private void SpeedList_SelectionChangeCommitted(object? sender, EventArgs e)
+        {
+            _steering.Speed = (Speed)speedList.SelectedItem!;
         }
 
         private async Task RunMove(Button button, Func<MoveResult> move)

@@ -36,11 +36,27 @@ namespace Cozmos.Tests
         [DataRow(10f)]
         public void DrivesTheRightDistance(float distance)
         {
-            MoveResult result = _mover.DriveDistance(distance);
+            MoveResult result = _mover.DriveDistance(distance, Speed.Slow);
             Assert.IsTrue(result.IsComplete, result.Message);
             Assert.AreEqual(distance, result.Amount, 3);
             Assert.AreEqual(500 + distance * MathF.Cos(2.9f), _x, 3);
             Assert.AreEqual((0f, 0f), _wheels);
+        }
+
+        [TestMethod]
+        [DataRow(Speed.Slow, 50, 30)]
+        [DataRow(Speed.Normal, 100, 60)]
+        [DataRow(Speed.Fast, 150, 90)]
+        public void EachSpeedArrivesAtTheSamePlace(Speed speed, float driveSpeed, float turnSpeed)
+        {
+            float fastest = 0;
+            _duringMove = () => fastest = Math.Max(fastest, _wheels.Right);
+            Assert.AreEqual(300, _mover.DriveDistance(300, speed).Amount, 5);
+            Assert.AreEqual(Math.Min(driveSpeed, Reflexes.MaxForwardSpeed), fastest, 0.01f);
+
+            fastest = 0;
+            Assert.AreEqual(180, _mover.Turn(180, speed).Amount, 6);
+            Assert.AreEqual(Math.Min(turnSpeed, Reflexes.MaxForwardSpeed), fastest, 0.01f);
         }
 
         [TestMethod]
@@ -50,7 +66,7 @@ namespace Cozmos.Tests
         [DataRow(-720f)]
         public void TurnsTheRightAngle(float angle)
         {
-            MoveResult result = _mover.Turn(angle);
+            MoveResult result = _mover.Turn(angle, Speed.Slow);
             Assert.IsTrue(result.IsComplete, result.Message);
             Assert.AreEqual(angle, result.Amount, 4);
             Assert.AreEqual(2.9f + float.DegreesToRadians(angle), _heading, 0.07f);
@@ -61,16 +77,16 @@ namespace Cozmos.Tests
         public void StopsAtAnEdgeAndSaysWhy()
         {
             _duringMove = () => _status = Distance() > 80 ? PretendDriving.Edge : 0;
-            MoveResult result = _mover.DriveDistance(300);
+            MoveResult result = _mover.DriveDistance(300, Speed.Slow);
             Assert.IsFalse(result.IsComplete);
             Assert.AreEqual(82, result.Amount, 4);
             Assert.Contains("edge detected", result.Message);
 
             // He may back away, but not turn or go on.
             _duringMove = () => { };
-            Assert.IsFalse(_mover.Turn(90).IsComplete);
-            Assert.IsFalse(_mover.DriveDistance(50).IsComplete);
-            Assert.IsTrue(_mover.DriveDistance(-50).IsComplete);
+            Assert.IsFalse(_mover.Turn(90, Speed.Slow).IsComplete);
+            Assert.IsFalse(_mover.DriveDistance(50, Speed.Slow).IsComplete);
+            Assert.IsTrue(_mover.DriveDistance(-50, Speed.Slow).IsComplete);
         }
 
         [TestMethod]
@@ -83,7 +99,7 @@ namespace Cozmos.Tests
                     _mover.Cancel();
                 }
             };
-            MoveResult result = _mover.DriveDistance(300);
+            MoveResult result = _mover.DriveDistance(300, Speed.Slow);
             Assert.IsFalse(result.IsComplete);
             Assert.Contains("told to stop", result.Message);
             Assert.AreEqual((0f, 0f), _wheels);
@@ -93,7 +109,7 @@ namespace Cozmos.Tests
         public void GivesUpWhenHeIsStuck()
         {
             _isStuck = true;
-            MoveResult result = _mover.DriveDistance(100);
+            MoveResult result = _mover.DriveDistance(100, Speed.Slow);
             Assert.IsFalse(result.IsComplete);
             Assert.Contains("too long", result.Message);
             Assert.AreEqual((0f, 0f), _wheels);

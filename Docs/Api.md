@@ -64,8 +64,8 @@ The last 500 events are kept until the API stops.
 
 | Call | JSON | Limits |
 |---|---|---|
-| `POST /drive` | `{ "distanceMm": 100 }` | -100 to 500. Negative is backward. |
-| `POST /turn` | `{ "degrees": 90 }` | -360 to 360. Positive is left. |
+| `POST /drive` | `{ "distanceMm": 100, "speed": "Fast" }` | -100 to 500. Negative is backward. |
+| `POST /turn` | `{ "degrees": 90, "speed": "Fast" }` | -360 to 360. Positive is left. |
 | `POST /scan/sides` | | Photos to the left, ahead and to the right, as one JPEG file with rulers. Then he turns back. |
 | `POST /scan/circle` | | The same in a full circle, with 8 photos. Much slower. |
 | `POST /find-cube` | `{ "cube": "Lamp" }`, or `{}` for any | Turns until he recognizes a cube, and faces it. The message says how far away it is. |
@@ -109,6 +109,8 @@ The last 500 events are kept until the API stops.
 ```
 
 `isComplete` is false if something ended it early, and `message` says what.
+
+**Speed:** `Slow`, `Normal` or `Fast`. `Normal` if left out.
 
 **Background:** `/drive`, `/turn`, `/react`, `/say` and `/chirp` also take `"background": true`. Then the answer
 comes at once, and an event of the kind `Finished` follows. `GET /jobs/{id}` works too.

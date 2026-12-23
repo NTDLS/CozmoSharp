@@ -1,3 +1,4 @@
+using Cozmos.Library;
 using Cozmos.WinForms;
 
 namespace Cozmos.Tests
@@ -10,7 +11,7 @@ namespace Cozmos.Tests
 
         public SteeringTests()
         {
-            _steering = new Steering(_cozmo.Reflexes.Drive, _cozmo.Reflexes.Stop);
+            _steering = new Steering(_cozmo.Reflexes.Drive, _cozmo.Reflexes.Stop) { Speed = Speed.Slow };
             _cozmo.GetReady();
         }
 

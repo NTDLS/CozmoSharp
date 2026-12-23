@@ -247,15 +247,15 @@ namespace Cozmos.Library
         /// Drives straight for a distance, and returns when done. Negative is backward, where
         /// he cannot sense edges.
         /// </summary>
-        public MoveResult DriveDistance(float millimeters)
+        public MoveResult DriveDistance(float millimeters, Speed speed = Speed.Normal)
         {
-            return RunAlone(() => GetMover().DriveDistance(millimeters));
+            return RunAlone(() => GetMover().DriveDistance(millimeters, speed));
         }
 
         /// <summary>Turns on the spot, and returns when done. Positive is left.</summary>
-        public MoveResult Turn(float degrees)
+        public MoveResult Turn(float degrees, Speed speed = Speed.Normal)
         {
-            return RunAlone(() => GetMover().Turn(degrees));
+            return RunAlone(() => GetMover().Turn(degrees, speed));
         }
 
         /// <summary>Stops the wheels, head and arm, and ends any move or reaction.</summary>

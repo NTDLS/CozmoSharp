@@ -88,7 +88,7 @@ namespace Cozmos.Library.Vision
                 {
                     return new CubeSearchResult(null, $"Saw {name}, but he was told to stop");
                 }
-                MoveResult turn = _mover.Turn(seen.DegreesLeft);
+                MoveResult turn = _mover.Turn(seen.DegreesLeft, Speed.Normal);
                 if (!turn.IsComplete)
                 {
                     return new CubeSearchResult(null, $"Saw {name}, but could not turn to it. {turn.Message}");
@@ -141,7 +141,7 @@ namespace Cozmos.Library.Vision
                 }
                 if (Math.Abs(remaining) > 1)
                 {
-                    MoveResult turn = _mover.Turn(remaining);
+                    MoveResult turn = _mover.Turn(remaining, Speed.Normal);
                     turned += turn.Amount;
                     if (!turn.IsComplete)
                     {

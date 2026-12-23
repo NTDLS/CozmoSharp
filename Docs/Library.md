@@ -71,11 +71,11 @@ heading, tilt, acceleration and rotation. See `SensorState.cs`.
 
 | Member | Limits | What it does |
 |---|---|---|
-| `DriveDistance(mm)` | | Drives straight at up to 50 mm/s. Negative is backward. |
-| `Turn(degrees)` | | Turns on the spot. Positive is left. |
+| `DriveDistance(mm, speed)` | | Drives straight. Negative is backward. |
+| `Turn(degrees, speed)` | | Turns on the spot. Positive is left. |
 | `SetHeadAngle(degrees)` | -25 to 44.5 | 0 is level. |
 | `SetArmHeight(mm)` | 32 to 92 | 32 is down. |
-| `Drive(left, right)` | 80 forward, 40 backward | Sets the wheel speeds in mm/s, for steering by hand. Call it at least every 0.4 seconds, or he stops. |
+| `Drive(left, right)` | 150 forward, 40 backward | Sets the wheel speeds in mm/s, for steering by hand. Call it at least every 0.4 seconds, or he stops. |
 | `React(reaction)` | | A short performance. See below. |
 | `Stop()` | | Stops everything that moves, and ends any move or reaction. |
 
@@ -136,6 +136,7 @@ The brightness adjusts by itself, but in a dark room the pictures are black.
 | `Reaction`, with wheels | ShakeHead, HappyWiggle, Celebrate, Startled, Tantrum, LookAround, Sneak, Dizzy |
 | `Chirp` | Greeting, Yes, No, Happy, Excited, Sad, Angry, Surprised, Curious, Thinking, Sleepy, Alert, Sneeze |
 | `Cube` | Paperclip, Lamp, DeliSlicer |
+| `Speed` | Slow, Normal, Fast. The numbers are in `Speeds.cs`, and the safety limits in `Reflexes.cs`. |
 | `Icon` | Heart, Star, Smile, Question, Exclamation, Check, Cross, Music, Sleep, Thinking, Sun, LowBattery, Wifi |
 | `LightEffect` | Steady, Blink, Pulse |
 

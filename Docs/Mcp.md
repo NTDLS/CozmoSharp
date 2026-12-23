@@ -44,8 +44,8 @@ Anything with a * is required.
 
 | Tool | Inputs | What it does |
 |---|---|---|
-| `drive` | `distanceMm`* (-100 to 500), `background` | Drives straight. Negative is backward. |
-| `turn` | `degrees`* (-360 to 360), `background` | Turns on the spot. Positive is left. |
+| `drive` | `distanceMm`* (-100 to 500), `speed` (Normal), `background` | Drives straight. Negative is backward. |
+| `turn` | `degrees`* (-360 to 360), `speed` (Normal), `background` | Turns on the spot. Positive is left. |
 | `move_head` | `degrees`* (-25 to 44.5) | Tilts his head and camera. |
 | `move_arm` | `heightMm`* (32 to 92) | Moves his arm. |
 | `react` | `reaction`*, `background` | A short performance, such as Nod or Celebrate. |

@@ -23,6 +23,9 @@ namespace Cozmos.Api.Mcp
         private const string BackgroundText =
             "True returns at once, while he is still busy. False returns when he is done.";
 
+        private const string SpeedText =
+            "Slow is the most exact, and best close to an edge or an object. Fast is for open space.";
+
         private const string RulerText =
             "The numbers above a photo are the degrees to give to turn, to face what is below them. The yellow lines " +
             "are where the floor is that far from his camera, so read the distance where an object touches the floor. " +
@@ -133,16 +136,17 @@ namespace Cozmos.Api.Mcp
         // ---------------------------------------------------------------- Moves
 
         [McpServerTool(Name = "drive")]
-        [Description("Drives straight, at about 50 mm per second. He stops early at an edge in front of him, when " +
+        [Description("Drives straight. He stops early at an edge in front of him, when " +
             "picked up, or when contact is lost, and says so. He CANNOT sense obstacles, or an edge behind him. " +
             "If something blocks him, his tracks may slip, and then the distance is wrong.")]
         public Task<CallToolResult> Drive(
             [Description("Millimeters, from -100 to 500. Positive is forward, and negative is backward.")]
             [Range(CozmoActions.MinDistanceMm, CozmoActions.MaxDistanceMm)] float distanceMm,
+            [Description(SpeedText)] Speed speed = Speed.Normal,
             [Description(BackgroundText)] bool background = false,
             CancellationToken cancel = default)
         {
-            return Answer(() => _text.Describe(_actions.Drive(distanceMm, background, cancel)));
+            return Answer(() => _text.Describe(_actions.Drive(distanceMm, speed, background, cancel)));
         }
 
         [McpServerTool(Name = "turn")]
@@ -150,10 +154,11 @@ namespace Cozmos.Api.Mcp
         public Task<CallToolResult> Turn(
             [Description("From -360 to 360. Positive is left, and negative is right.")]
             [Range(-CozmoActions.MaxTurnDegrees, CozmoActions.MaxTurnDegrees)] float degrees,
+            [Description(SpeedText)] Speed speed = Speed.Normal,
             [Description(BackgroundText)] bool background = false,
             CancellationToken cancel = default)
         {
-            return Answer(() => _text.Describe(_actions.Turn(degrees, background, cancel)));
+            return Answer(() => _text.Describe(_actions.Turn(degrees, speed, background, cancel)));
         }
 
         [McpServerTool(Name = "move_head", Idempotent = true)]

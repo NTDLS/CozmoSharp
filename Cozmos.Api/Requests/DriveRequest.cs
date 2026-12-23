@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Cozmos.Library;
 
 namespace Cozmos.Api.Requests
 {
@@ -9,5 +10,8 @@ namespace Cozmos.Api.Requests
         /// </summary>
         [Range(CozmoActions.MinDistanceMm, CozmoActions.MaxDistanceMm)]
         public required float DistanceMm { get; init; }
+
+        /// <summary>Slow, Normal or Fast. Normal if left out.</summary>
+        public Speed Speed { get; init; } = Speed.Normal;
     }
 }

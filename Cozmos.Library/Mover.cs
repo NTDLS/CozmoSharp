@@ -6,10 +6,13 @@ namespace Cozmos.Library
     /// </summary>
     public class Mover
     {
-        // Speeds are in millimeters per second. Below the minimum, his wheels may not turn.
-        private const float DriveSpeed = 50;
-        private const float TurnSpeed = 30;
+        /// <summary>Millimeters per second. Below this, his wheels may not turn.</summary>
         private const float MinSpeed = 15;
+
+        // He slows down near the end: this is the speed for each millimeter or degree that is left. With
+        // more, he brakes later, and arrives sooner but less exactly.
+        private const float DriveBraking = 3;
+        private const float TurnBraking = 1.5f;
 
         /// <summary>He rolls on a little after the wheels stop, so stop this far early.</summary>
         private const float Tolerance = 2;
@@ -36,7 +39,7 @@ namespace Cozmos.Library
         }
 
         /// <summary>Drives straight, and returns when done. Negative is backward.</summary>
-        public MoveResult DriveDistance(float millimeters)
+        public MoveResult DriveDistance(float millimeters, Speed speed)
         {
             int cancelCount = _cancelCount;
             lock (_oneMoveAtATime)
@@ -55,8 +58,8 @@ namespace Cozmos.Library
 
                 bool Drive(float remaining)
                 {
-                    float speed = Math.Clamp(remaining * 2, MinSpeed, DriveSpeed) * Math.Sign(millimeters);
-                    return _reflexes.Drive(speed, speed);
+                    float wheels = Math.Clamp(remaining * DriveBraking, MinSpeed, Speeds.GetDriveSpeed(speed)) * Math.Sign(millimeters);
+                    return _reflexes.Drive(wheels, wheels);
                 }
 
                 return Move(millimeters, "mm", GetDistance, Drive, cancelCount);
@@ -64,7 +67,7 @@ namespace Cozmos.Library
         }
 
         /// <summary>Turns on the spot, and returns when done. Positive is left.</summary>
-        public MoveResult Turn(float degrees)
+        public MoveResult Turn(float degrees, Speed speed)
         {
             int cancelCount = _cancelCount;
             lock (_oneMoveAtATime)
@@ -83,8 +86,8 @@ namespace Cozmos.Library
 
                 bool Drive(float remaining)
                 {
-                    float speed = Math.Clamp(remaining * 0.6f, MinSpeed, TurnSpeed) * Math.Sign(degrees);
-                    return _reflexes.Drive(-speed, speed);
+                    float wheels = Math.Clamp(remaining * TurnBraking, MinSpeed, Speeds.GetTurnSpeed(speed)) * Math.Sign(degrees);
+                    return _reflexes.Drive(-wheels, wheels);
                 }
 
                 return Move(degrees, "degrees", GetAngle, Drive, cancelCount);

@@ -116,10 +116,15 @@ namespace Cozmos.Tests
         public void SpeedLimitKeepsTheShapeOfTheTurn()
         {
             _cozmo.GetReady();
-            _cozmo.Reflexes.Drive(160, 80);
-            Assert.AreEqual((80f, 40f), _cozmo.Wheels);
+            const float Max = Reflexes.MaxForwardSpeed;
+            _cozmo.Reflexes.Drive(Max * 2, Max);
+            Assert.AreEqual((Max, Max / 2), _cozmo.Wheels);
             _cozmo.Reflexes.Drive(-80, -80);
             Assert.AreEqual((-40f, -40f), _cozmo.Wheels);
+            _cozmo.Reflexes.Drive(-80, 40);  // a curve backward
+            Assert.AreEqual((-40f, 20f), _cozmo.Wheels);
+            _cozmo.Reflexes.Drive(-60, 60);  // he stays where he is
+            Assert.AreEqual((-60f, 60f), _cozmo.Wheels);
         }
     }
 }

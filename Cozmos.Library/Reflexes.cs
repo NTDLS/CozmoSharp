@@ -10,9 +10,12 @@ namespace Cozmos.Library
     public class Reflexes
     {
         /// <summary>Millimeters per second.</summary>
-        public const float MaxForwardSpeed = 80;
+        public const float MaxForwardSpeed = 150;
 
-        /// <summary>Slower than forward, because he cannot sense an edge behind him.</summary>
+        /// <summary>
+        /// Slower than forward, because he cannot sense an edge behind him. Turning on the spot does not
+        /// count, although one track runs backward then.
+        /// </summary>
         public const float MaxReverseSpeed = 40;
 
         /// <summary>Drive must be called again within this time, or he stops.</summary>
@@ -78,7 +81,9 @@ namespace Cozmos.Library
                 }
 
                 // Slow both wheels by the same factor, so that the turn keeps its shape.
-                float factor = Math.Min(SpeedFactor(left), SpeedFactor(right));
+                float limit = left + right < 0 ? MaxReverseSpeed : MaxForwardSpeed;
+                float fastest = Math.Max(Math.Abs(left), Math.Abs(right));
+                float factor = Math.Min(1, limit / fastest);
                 _isDriving = true;
                 _lastDrive = _getTime();
                 _sendWheelSpeeds(left * factor, right * factor);
@@ -155,12 +160,6 @@ namespace Cozmos.Library
             bool onlyAtEdge = _hazards.Count == 1 && _hazards.ContainsKey(Hazard.Edge);
             bool isStraightBack = left < 0 && left == right;
             return onlyAtEdge && isStraightBack;
-        }
-
-        private static float SpeedFactor(float speed)
-        {
-            float limit = speed > 0 ? MaxForwardSpeed : MaxReverseSpeed;
-            return Math.Abs(speed) <= limit ? 1 : limit / Math.Abs(speed);
         }
 
         private void StopWheels()
