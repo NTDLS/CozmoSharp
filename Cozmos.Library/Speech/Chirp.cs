@@ -14,6 +14,7 @@ namespace Cozmos.Library.Speech
         Curious,
         Thinking,
         Sleepy,
-        Alert
+        Alert,
+        Sneeze
     }
 }

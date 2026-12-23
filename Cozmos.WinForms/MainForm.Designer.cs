@@ -46,6 +46,7 @@ namespace Cozmos.WinForms
             showPictureButton = new Button();
             showEyesButton = new Button();
             screenPanel = new Panel();
+            reactionsPanel = new FlowLayoutPanel();
             emotionLabel = new Label();
             emotionList = new ComboBox();
             talkButton = new Button();
@@ -337,6 +338,14 @@ namespace Cozmos.WinForms
             showEyesButton.UseVisualStyleBackColor = true;
             showEyesButton.Click += ShowEyesButton_Click;
             // 
+            // reactionsPanel
+            // 
+            reactionsPanel.Enabled = false;
+            reactionsPanel.Location = new Point(9, 565);
+            reactionsPanel.Name = "reactionsPanel";
+            reactionsPanel.Size = new Size(950, 38);
+            reactionsPanel.TabIndex = 13;
+            // 
             // screenPanel
             // 
             screenPanel.Controls.Add(screenTextBox);
@@ -528,7 +537,7 @@ namespace Cozmos.WinForms
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(964, 572);
+            ClientSize = new Size(964, 610);
             Controls.Add(connectButton);
             Controls.Add(disconnectButton);
             Controls.Add(sensorsButton);
@@ -543,6 +552,7 @@ namespace Cozmos.WinForms
             Controls.Add(volumeLabel);
             Controls.Add(volumeNumber);
             Controls.Add(screenPanel);
+            Controls.Add(reactionsPanel);
             Controls.Add(emotionLabel);
             Controls.Add(emotionList);
             Controls.Add(talkButton);
@@ -601,6 +611,7 @@ namespace Cozmos.WinForms
         private Button showPictureButton;
         private Button showEyesButton;
         private Panel screenPanel;
+        private FlowLayoutPanel reactionsPanel;
         private Label emotionLabel;
         private ComboBox emotionList;
         private Button talkButton;

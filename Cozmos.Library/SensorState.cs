@@ -35,7 +35,7 @@ namespace Cozmos.Library
         /// <summary>From about -25 (down) to 44.5 (up).</summary>
         public float HeadAngleDegrees { get; private set; }
 
-        /// <summary>As Cozmo reports it: about 0 when the arm rests at the bottom.</summary>
+        /// <summary>From about 32 (down) to 92 (up).</summary>
         public float ArmHeightMm { get; private set; }
 
         /// <summary>His own estimate of where he is, measured from where he connected.</summary>
@@ -89,7 +89,7 @@ namespace Cozmos.Library
             state.LeftWheelSpeed = reader.ReadSingle();
             state.RightWheelSpeed = reader.ReadSingle();
             state.HeadAngleDegrees = float.RadiansToDegrees(reader.ReadSingle());
-            state.ArmHeightMm = reader.ReadSingle();
+            state.ArmHeightMm = GetArmHeight(reader.ReadSingle());
             state.AccelerationX = reader.ReadSingle();
             state.AccelerationY = reader.ReadSingle();
             state.AccelerationZ = reader.ReadSingle();
@@ -109,6 +109,14 @@ namespace Cozmos.Library
             // There is room for four edge sensors, but Cozmo only has the first one.
             state.EdgeSensor = reader.ReadUInt16();
             return state;
+        }
+
+        /// <summary>He reports the angle of his arm in radians, where 0 is level.</summary>
+        private static float GetArmHeight(float angle)
+        {
+            const float ArmLength = 66;
+            const float JointHeight = 45;
+            return JointHeight + ArmLength * MathF.Sin(angle);
         }
     }
 }

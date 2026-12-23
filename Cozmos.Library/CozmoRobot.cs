@@ -7,6 +7,7 @@ using System.Text.Json;
 using Cozmos.Library.Face;
 using Cozmos.Library.Messages;
 using Cozmos.Library.Protocol;
+using Cozmos.Library.Reactions;
 using Cozmos.Library.Speech;
 using Cozmos.Library.Vision;
 using Icon = Cozmos.Library.Face.Icon;  // Windows also has something called Icon
@@ -31,6 +32,9 @@ namespace Cozmos.Library
         private const float ArmSpeed = 1;
         private const float ArmAcceleration = 5;
 
+        /// <summary>Reactions are livelier. This is for both head and arm.</summary>
+        private const float ReactionAcceleration = 20;
+
         public const int MaxTextLength = 300;
 
         /// <summary>A bright picture that never moves could leave marks on his screen.</summary>
@@ -47,6 +51,9 @@ namespace Cozmos.Library
         private readonly Voice _voice = new Voice();
         private readonly Stopwatch _clock = Stopwatch.StartNew();
         private readonly BatteryMonitor _battery;
+        private readonly Eyes _eyes = new Eyes(new Random());
+        private readonly ReactionPlayer _reactionPlayer;
+        private readonly object _oneReactionAtATime = new object();
         private Reconnector? _reconnector;
         private CozmoWifi? _wifi;
         private Connection? _connection;
@@ -56,12 +63,15 @@ namespace Cozmos.Library
         private Camera? _camera;
         private Timer? _watchdog;
         private volatile SensorState? _sensors;
-        private volatile Emotion _emotion;
+
+        /// <summary>Where his head was last told to go, or null if it has not moved yet.</summary>
+        private float? _headTarget;
         private volatile int _volumePercent = 5;
 
         public CozmoRobot()
         {
             _battery = new BatteryMonitor(() => _clock.Elapsed);
+            _reactionPlayer = new ReactionPlayer(PerformStep, () => IsConnected, () => _clock.Elapsed, Thread.Sleep);
         }
 
         /// <summary>The latest sensor readings, or null while he is not connected.</summary>
@@ -158,7 +168,7 @@ namespace Cozmos.Library
                 }
 
                 Send(Commands.EnableAnimationState());
-                _framePlayer = new FramePlayer(Send) { Emotion = _emotion };
+                _framePlayer = new FramePlayer(Send, _eyes);
                 _framePlayer.Start();
                 SendVolume();
                 _camera.Start();
@@ -189,6 +199,7 @@ namespace Cozmos.Library
             _mover = null;
             _camera = null;
             _sensors = null;
+            _headTarget = null;
             _firstSensorsReceived.Reset();
         }
 
@@ -235,9 +246,10 @@ namespace Cozmos.Library
             return GetMover().Turn(degrees);
         }
 
-        /// <summary>Stops the wheels, head and arm, and ends any move.</summary>
+        /// <summary>Stops the wheels, head and arm, and ends any move or reaction.</summary>
         public void Stop()
         {
+            _reactionPlayer.Cancel();
             _mover?.Cancel();
             _reflexes?.Stop();
             Send(Commands.StopAllMotors());
@@ -246,14 +258,96 @@ namespace Cozmos.Library
         /// <summary>0 is level, and positive is up.</summary>
         public void SetHeadAngle(float degrees)
         {
+            MoveHead(degrees, HeadSpeed, HeadAcceleration);
+        }
+
+        private void MoveHead(float degrees, float speed, float acceleration)
+        {
             degrees = Math.Clamp(degrees, MinHeadDegrees, MaxHeadDegrees);
-            Send(Commands.SetHeadAngle(float.DegreesToRadians(degrees), HeadSpeed, HeadAcceleration));
+            _headTarget = degrees;
+            Send(Commands.SetHeadAngle(float.DegreesToRadians(degrees), speed, acceleration));
         }
 
         public void SetArmHeight(float heightMm)
         {
+            MoveArm(heightMm, ArmSpeed, ArmAcceleration);
+        }
+
+        private void MoveArm(float heightMm, float speed, float acceleration)
+        {
             heightMm = Math.Clamp(heightMm, MinArmHeightMm, MaxArmHeightMm);
-            Send(Commands.SetArmHeight(heightMm, ArmSpeed, ArmAcceleration));
+            Send(Commands.SetArmHeight(heightMm, speed, acceleration));
+        }
+
+        /// <summary>
+        /// Performs a reaction, and returns when he is done. Returns false if it ended early,
+        /// because of Stop or lost contact.
+        /// </summary>
+        public bool React(Reaction reaction)
+        {
+            lock (_oneReactionAtATime)
+            {
+                SensorState sensors = _sensors ?? throw new CozmoException("Cozmo is not connected.");
+                float headBefore = _headTarget ?? sensors.HeadAngleDegrees;
+                float armBefore = sensors.ArmHeightMm;
+                Emotion emotionBefore = _eyes.AreClosed ? Emotion.Neutral : _eyes.Emotion;  // closed means asleep
+                if (reaction != Reaction.WakeUp)
+                {
+                    _eyes.AreClosed = false;
+                }
+
+                bool isComplete = _reactionPlayer.Play(ReactionScripts.Get(reaction));
+                _eyes.LookAround();
+                if (isComplete && ReactionScripts.ChangesHim(reaction))
+                {
+                    return true;
+                }
+
+                Emotion = emotionBefore;
+                if (isComplete)
+                {
+                    SetHeadAngle(headBefore);
+                    SetArmHeight(armBefore);
+                }
+                return isComplete;
+            }
+        }
+
+        /// <summary>Starts everything in one step of a reaction.</summary>
+        private void PerformStep(ReactionStep step)
+        {
+            if (step.Emotion != null)
+            {
+                _eyes.Emotion = step.Emotion.Value;
+            }
+            if (step.CloseEyes != null)
+            {
+                _eyes.AreClosed = step.CloseEyes.Value;
+            }
+            if (step.Look != null)
+            {
+                _eyes.LookAt(step.Look.Value.Right, step.Look.Value.Down);
+            }
+            else
+            {
+                _eyes.LookAround();
+            }
+            if (step.Head != null)
+            {
+                MoveHead(step.Head.Value, step.HeadSpeed, ReactionAcceleration);
+            }
+            if (step.Arm != null)
+            {
+                MoveArm(step.Arm.Value, step.ArmSpeed, ReactionAcceleration);
+            }
+            if (step.Lights != null)
+            {
+                SetBackLights(step.Lights.Value, LightEffect.Steady);
+            }
+            if (step.Chirp != null)
+            {
+                Task.Run(() => ChirpIfQuiet(step.Chirp.Value));  // in the background, because the next step cannot wait
+            }
         }
 
         /// <summary>The newest camera picture as a JPEG file, or null if there is none yet.</summary>
@@ -271,19 +365,15 @@ namespace Cozmos.Library
 
         /// <summary>
         /// What his eyes show. It stays that way until it is changed, even if he disconnects
-        /// and comes back.
+        /// and comes back. Changing it also opens his eyes, if he was asleep.
         /// </summary>
         public Emotion Emotion
         {
-            get { return _emotion; }
+            get { return _eyes.Emotion; }
             set
             {
-                _emotion = value;
-                FramePlayer? framePlayer = _framePlayer;
-                if (framePlayer != null)
-                {
-                    framePlayer.Emotion = value;
-                }
+                _eyes.Emotion = value;
+                _eyes.AreClosed = false;
             }
         }
 
@@ -455,7 +545,7 @@ namespace Cozmos.Library
             if (_battery.IsLow && !wasLow)
             {
                 ShowBatteryWarning();
-                Task.Run(ChirpSleepily);  // in the background, because this must be quick
+                Task.Run(() => ChirpIfQuiet(Chirp.Sleepy));  // in the background, because this must be quick
             }
             else if (wasLow && !_battery.IsLow)
             {
@@ -469,15 +559,24 @@ namespace Cozmos.Library
             SetSideLights(true, true, LightEffect.Pulse);
         }
 
-        private void ChirpSleepily()
+        /// <summary>Chirps, unless he is already talking or chirping.</summary>
+        private void ChirpIfQuiet(Chirp chirp)
         {
+            if (!Monitor.TryEnter(_voice))
+            {
+                return;
+            }
             try
             {
-                PlayChirp(Chirp.Sleepy);
+                PlayChirp(chirp);
             }
             catch (CozmoException)
             {
-                // He has just disconnected. The lights and IsBatteryLow still give the warning.
+                // He has just disconnected, so nobody would hear it.
+            }
+            finally
+            {
+                Monitor.Exit(_voice);
             }
         }
 

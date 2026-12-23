@@ -1,4 +1,5 @@
 using Cozmos.Library;
+using Cozmos.Library.Face;
 using Cozmos.Library.Messages;
 using Cozmos.Library.Protocol;
 using Cozmos.Library.Speech;
@@ -76,7 +77,7 @@ namespace Cozmos.Tests
                 frames += packet.Id == MessageId.ShowImage ? 0 : 1;
                 bytes += packet.Data.Length + 3;
                 player!.HandleProgress(frames, bytes);
-            });
+            }, new Eyes(new Random(1)));
             player.Start();
             player.Play(Enumerable.Range(1, 10).Select(i => new[] { (byte)i }).ToList());
             player.Stop();

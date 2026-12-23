@@ -47,6 +47,8 @@ namespace Cozmos.Library.Speech
                     return new[] { new Note(500, 650, 350), new Note(650, 280, 700) };
                 case Chirp.Alert:
                     return new[] { new Note(1600, 1600, 110), Pause(60), new Note(1600, 1600, 110), Pause(60), new Note(1600, 1600, 110) };
+                case Chirp.Sneeze:
+                    return new[] { new Note(1900, 900, 90), Pause(15), new Note(1500, 250, 260) };
                 default:
                     throw new ArgumentOutOfRangeException(nameof(chirp));
             }

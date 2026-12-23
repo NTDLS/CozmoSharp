@@ -35,7 +35,7 @@ namespace Cozmos.Library
         private static readonly TimeSpan StuckTime = TimeSpan.FromSeconds(1);
 
         private readonly Action<Packet> _send;
-        private readonly Eyes _eyes = new Eyes(new Random());
+        private readonly Eyes _eyes;
         private readonly Thread _thread;
         private readonly Stopwatch _clock = Stopwatch.StartNew();
         private volatile bool _stopping;
@@ -51,17 +51,11 @@ namespace Cozmos.Library
         private int _bytesPlayed;
         private TimeSpan _lastProgress;
 
-        public FramePlayer(Action<Packet> send)
+        public FramePlayer(Action<Packet> send, Eyes eyes)
         {
             _send = send;
+            _eyes = eyes;
             _thread = new Thread(Run) { IsBackground = true, Name = "Cozmo frames" };
-        }
-
-        /// <summary>What his eyes show.</summary>
-        public Emotion Emotion
-        {
-            get { return _eyes.Emotion; }
-            set { _eyes.Emotion = value; }
         }
 
         public void Start()

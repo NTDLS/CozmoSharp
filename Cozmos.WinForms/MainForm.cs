@@ -1,6 +1,7 @@
 using Cozmos.Library;
 using Cozmos.Library.Face;
 using Cozmos.Library.Listening;
+using Cozmos.Library.Reactions;
 using Cozmos.Library.Speech;
 using Icon = Cozmos.Library.Face.Icon;  // Windows also has something called Icon
 
@@ -29,6 +30,7 @@ namespace Cozmos.WinForms
             SetUpDriveButton(leftButton, Direction.Left);
             SetUpDriveButton(rightButton, Direction.Right);
 
+            AddReactionButtons();
             volumeNumber.Value = _robot.VolumePercent;
             emotionList.DataSource = Enum.GetValues<Emotion>();
             iconList.DataSource = Enum.GetValues<Icon>();
@@ -84,6 +86,7 @@ namespace Cozmos.WinForms
             sayButton.Enabled = enabled;
             actionsPanel.Enabled = enabled;
             screenPanel.Enabled = enabled;
+            reactionsPanel.Enabled = enabled;
             emotionList.Enabled = enabled;
         }
 
@@ -287,6 +290,53 @@ namespace Cozmos.WinForms
         {
             Color color = Color.FromName((string)lightColorList.SelectedItem!);
             _robot.SetBackLights(color, (LightEffect)lightEffectList.SelectedItem!);
+        }
+
+        // ---------------------------------------------------------------- Reactions
+
+        /// <summary>Adds a button for every reaction, so a new one shows up by itself.</summary>
+        private void AddReactionButtons()
+        {
+            foreach (Reaction reaction in Enum.GetValues<Reaction>())
+            {
+                Button button = new Button
+                {
+                    Text = GetButtonText(reaction),
+                    Size = new Size(112, 28),
+                    UseVisualStyleBackColor = true
+                };
+                button.Click += async (sender, e) => await React(reaction);
+                reactionsPanel.Controls.Add(button);
+            }
+        }
+
+        /// <summary>Turns "FallAsleep" into "Fall asleep".</summary>
+        private static string GetButtonText(Reaction reaction)
+        {
+            string name = reaction.ToString();
+            string text = name.Substring(0, 1);
+            foreach (char letter in name.Substring(1))
+            {
+                text += char.IsUpper(letter) ? " " + char.ToLower(letter) : letter;
+            }
+            return text;
+        }
+
+        private async Task React(Reaction reaction)
+        {
+            stopButton.Focus();
+            reactionsPanel.Enabled = false;  // one at a time
+            try
+            {
+                await Task.Run(() => _robot.React(reaction));
+            }
+            catch (CozmoException exception)
+            {
+                statusLabel.Text = exception.Message;
+            }
+            reactionsPanel.Enabled = controlsPanel.Enabled;
+            emotionList.SelectedItem = _robot.Emotion;
+            ShowHeadPosition();
         }
 
         // ---------------------------------------------------------------- Screen

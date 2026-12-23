@@ -20,7 +20,7 @@ namespace Cozmos.Tests
                 {
                     _sent.Add(packet);
                 }
-            });
+            }, new Eyes(new Random(1)));
         }
 
         [TestMethod]

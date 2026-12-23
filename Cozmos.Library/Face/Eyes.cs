@@ -13,10 +13,15 @@ namespace Cozmos.Library.Face
 
         private const int FramesPerBounce = 14;
 
+        /// <summary>How much the eyes open or close per frame, where 1 is all the way.</summary>
+        private const float LidSpeed = 0.15f;
+
         private readonly Random _random;
 
         /// <summary>The app changes this from another thread. The next frame picks it up.</summary>
         private volatile Emotion _emotion;
+        private volatile bool _areClosed;
+        private volatile Gaze? _gaze;
 
         // Changing from one emotion to another.
         private Emotion _shownEmotion;
@@ -24,6 +29,9 @@ namespace Cozmos.Library.Face
         private EyeStyle _newStyle = EyeStyle.Get(Emotion.Neutral);
         private EyeStyle _style = EyeStyle.Get(Emotion.Neutral);
         private int _framesChanged = FramesToChange;
+
+        /// <summary>From 0 (closed) to 1 (open), apart from blinks.</summary>
+        private float _openness = 1;
 
         private int _framesUntilBlink;
         private int _blinkFrame;
@@ -47,10 +55,30 @@ namespace Cozmos.Library.Face
             set { _emotion = value; }
         }
 
+        /// <summary>Keeps the eyes closed until this is false again.</summary>
+        public bool AreClosed
+        {
+            get { return _areClosed; }
+            set { _areClosed = value; }
+        }
+
+        /// <summary>Keeps looking at one place, in pixels from the center, until LookAround.</summary>
+        public void LookAt(int right, int down)
+        {
+            _gaze = new Gaze(right, down);
+        }
+
+        /// <summary>Glances around again.</summary>
+        public void LookAround()
+        {
+            _gaze = null;
+        }
+
         public ScreenImage DrawNextFrame()
         {
             UpdateStyle();
-            float openness = NextBlinkFrame();
+            _openness = Math.Clamp(_openness + (_areClosed ? -LidSpeed : LidSpeed), 0, 1);
+            float openness = Math.Min(_openness, NextBlinkFrame());
             MoveGaze();
 
             _bounceFrame++;
@@ -122,8 +150,15 @@ namespace Cozmos.Library.Face
 
         private void MoveGaze()
         {
+            Gaze? gaze = _gaze;
             _framesUntilGlance--;
-            if (_framesUntilGlance <= 0)
+            if (gaze != null)
+            {
+                _targetX = gaze.Right;
+                _targetY = gaze.Down;
+                _framesUntilGlance = 0;  // glance somewhere else right after this
+            }
+            else if (_framesUntilGlance <= 0)
             {
                 _targetX = _random.Next(-_style.GlanceDistance, _style.GlanceDistance + 1);
                 _targetY = _random.Next(-3, 4);
@@ -137,6 +172,19 @@ namespace Cozmos.Library.Face
         private static int MoveToward(int current, int target, int maxStep)
         {
             return current + Math.Clamp(target - current, -maxStep, maxStep);
+        }
+
+        /// <summary>One place to look at.</summary>
+        private class Gaze
+        {
+            public Gaze(int right, int down)
+            {
+                Right = right;
+                Down = down;
+            }
+
+            public int Right { get; }
+            public int Down { get; }
         }
     }
 }
