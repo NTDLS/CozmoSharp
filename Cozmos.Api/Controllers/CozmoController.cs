@@ -1,7 +1,5 @@
-using Cozmos.Api.Events;
 using Cozmos.Api.Jobs;
 using Cozmos.Api.Replies;
-using Cozmos.Library;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Cozmos.Api.Controllers
@@ -13,48 +11,24 @@ namespace Cozmos.Api.Controllers
     [ProducesResponseType<ErrorReply>(StatusCodes.Status409Conflict)]
     public abstract class CozmoController : ControllerBase
     {
-        protected CozmoController(CozmoRobot robot, JobRunner jobs, EventLog events)
+        protected CozmoController(CozmoActions actions)
         {
-            Robot = robot;
-            Jobs = jobs;
-            Events = events;
+            Actions = actions;
         }
 
-        protected CozmoRobot Robot { get; }
+        protected CozmoActions Actions { get; }
 
-        protected JobRunner Jobs { get; }
-
-        protected EventLog Events { get; }
-
-        protected StatusReply GetStatusReply()
+        /// <summary>Cancelled when the caller goes away without waiting for the answer.</summary>
+        protected CancellationToken CallerLeft
         {
-            return new StatusReply(Robot, Jobs, Events);
+            get { return HttpContext.RequestAborted; }
         }
 
-        protected void CheckConnected()
+        /// <summary>Waits for an action, and adds how Cozmo is afterward.</summary>
+        protected async Task<ActionReply> Reply(Task<Job> action)
         {
-            if (!Robot.IsConnected)
-            {
-                throw new CozmoException("Cozmo is not connected. Wait a little and check the status again. After a disconnect, call connect first.");
-            }
-        }
-
-        /// <summary>For something that is over right away.</summary>
-        protected Task<ActionReply> Do(string name, Func<string> work)
-        {
-            return Run(name, false, false, () => (true, work()));
-        }
-
-        /// <param name="name">For people and the LLM to read.</param>
-        /// <param name="moves">True if Stop has to end it.</param>
-        /// <param name="inBackground">Answers while it is still running.</param>
-        /// <param name="work">Does it, and returns whether he did all of it, and what happened.</param>
-        protected async Task<ActionReply> Run(
-            string name, bool moves, bool inBackground, Func<(bool IsComplete, string Message)> work)
-        {
-            CheckConnected();
-            Job job = await Jobs.Run(name, moves, inBackground, work, HttpContext.RequestAborted);
-            return new ActionReply(job, GetStatusReply());
+            Job job = await action;
+            return new ActionReply(job, Actions.GetStatus());
         }
     }
 }

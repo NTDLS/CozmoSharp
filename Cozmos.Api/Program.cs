@@ -2,7 +2,10 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Cozmos.Api.Events;
 using Cozmos.Api.Jobs;
+using Cozmos.Api.Mcp;
 using Cozmos.Library;
+using ModelContextProtocol;
+using ModelContextProtocol.AspNetCore;
 
 namespace Cozmos.Api
 {
@@ -20,15 +23,16 @@ namespace Cozmos.Api
             "- He has no microphone. Words come from the PC, as events of the kind Heard.\n" +
             "- An action answers when it is done and says what really happened. With background set " +
             "to true it answers at once, and an event of the kind Finished follows.\n" +
-            "- He can talk while he moves, but he can only do one move or reaction at a time.\n" +
-            "- Every error is JSON with one field: error.";
+            "- He can talk while he moves, but he can only do one move or reaction at a time.";
 
         public static void Main(string[] args)
         {
             Build(args).Run();
         }
 
-        public static WebApplication Build(string[] args)
+        /// <param name="args">Settings such as --Cozmo:Port=5561.</param>
+        /// <param name="addServices">Tests add their own MCP tool here.</param>
+        public static WebApplication Build(string[] args, Action<IServiceCollection>? addServices = null)
         {
             WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions
             {
@@ -46,6 +50,9 @@ namespace Cozmos.Api
             builder.Services.AddSingleton<CozmoRobot>();
             builder.Services.AddSingleton<EventLog>();
             builder.Services.AddSingleton<JobRunner>();
+            builder.Services.AddSingleton<CozmoActions>();
+            builder.Services.AddSingleton<ToolText>();
+            builder.Services.AddHttpContextAccessor();
             builder.Services.AddSingleton<RobotConnector>();
             builder.Services.AddHostedService(services => services.GetRequiredService<RobotConnector>());
             builder.Services.AddHostedService<RobotWatcher>();
@@ -68,7 +75,22 @@ namespace Cozmos.Api
                 return Task.CompletedTask;
             }));
 
+            JsonSerializerOptions toolJson = new JsonSerializerOptions(McpJsonUtilities.DefaultOptions);
+            toolJson.Converters.Insert(0, CreateNameConverter());
+            builder.Services
+                .AddMcpServer(options => options.ServerInstructions = Description)
+                .WithHttpTransport(options =>
+                {
+                    // Older clients cancel with a second message, which only finds the first one if
+                    // they have a session.
+                    options.SessionMode = HttpServerSessionMode.StatefulForInitializeClients;
+                })
+                .WithRequestFilters(filters => filters.AddCallToolFilter(ToolCalls.Handle))
+                .WithTools<CozmoTools>(toolJson);
+
+            addServices?.Invoke(builder.Services);
             WebApplication app = builder.Build();
+            app.MapMcp("/mcp");
             app.MapOpenApi();
             app.MapControllers();
 
@@ -77,9 +99,15 @@ namespace Cozmos.Api
             return app;
         }
 
+        /// <summary>Uses names such as Happy, instead of numbers.</summary>
+        private static JsonStringEnumConverter CreateNameConverter()
+        {
+            return new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false);
+        }
+
         private static void SetUpJson(JsonSerializerOptions options)
         {
-            options.Converters.Add(new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false));
+            options.Converters.Add(CreateNameConverter());
             options.NumberHandling = JsonNumberHandling.Strict;
 
             // A misspelled field is an error, instead of being ignored without a word.

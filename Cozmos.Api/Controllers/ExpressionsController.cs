@@ -1,9 +1,5 @@
-using System.Drawing;
-using Cozmos.Api.Events;
-using Cozmos.Api.Jobs;
 using Cozmos.Api.Replies;
 using Cozmos.Api.Requests;
-using Cozmos.Library;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Cozmos.Api.Controllers
@@ -13,80 +9,51 @@ namespace Cozmos.Api.Controllers
     {
         private const int MaxPictureBytes = 10_000_000;
 
-        private readonly ApiSettings _settings;
-
-        public ExpressionsController(CozmoRobot robot, JobRunner jobs, EventLog events, ApiSettings settings)
-            : base(robot, jobs, events)
+        public ExpressionsController(CozmoActions actions)
+            : base(actions)
         {
-            _settings = settings;
         }
 
         /// <summary>Changes his eyes. They stay that way until the next change.</summary>
         [HttpPost("emotion")]
         public Task<ActionReply> SetEmotion(EmotionRequest request)
         {
-            return Do("Emotion", () =>
-            {
-                Robot.Emotion = request.Emotion;
-                return $"He looks {request.Emotion}";
-            });
+            return Reply(Actions.SetEmotion(request.Emotion));
         }
 
         /// <summary>Says something out loud. If he is already talking, it waits for its turn.</summary>
         [HttpPost("say")]
         public Task<ActionReply> Say(SayRequest request)
         {
-            return Run("Say", false, request.Background, () =>
-            {
-                Robot.Say(request.Text);
-                return DescribeSound("Said it");
-            });
+            return Reply(Actions.Say(request.Text, request.Background, CallerLeft));
         }
 
         /// <summary>Makes a short sound without words. Most reactions already include one.</summary>
         [HttpPost("chirp")]
         public Task<ActionReply> PlayChirp(ChirpRequest request)
         {
-            return Run($"Chirp {request.Chirp}", false, request.Background, () =>
-            {
-                Robot.PlayChirp(request.Chirp);
-                return DescribeSound("Chirped");
-            });
+            return Reply(Actions.PlayChirp(request.Chirp, request.Background, CallerLeft));
         }
 
         /// <summary>Sets how loud his voice and chirps are.</summary>
         [HttpPost("volume")]
         public Task<ActionReply> SetVolume(VolumeRequest request)
         {
-            return Do("Volume", () =>
-            {
-                Robot.VolumePercent = Math.Min(request.Percent, _settings.MaxVolumePercent);
-                return request.Percent > _settings.MaxVolumePercent
-                    ? $"The volume is {Robot.VolumePercent} percent, because his owner does not allow more"
-                    : $"The volume is {Robot.VolumePercent} percent";
-            });
+            return Reply(Actions.SetVolume(request.Percent));
         }
 
         /// <summary>Shows text on his small screen instead of his eyes.</summary>
         [HttpPost("show/text")]
         public Task<ActionReply> ShowText(ShowTextRequest request)
         {
-            return Do("Show text", () =>
-            {
-                Robot.ShowText(request.Text, request.Seconds);
-                return "The text is on his screen";
-            });
+            return Reply(Actions.ShowText(request.Text, request.Seconds));
         }
 
         /// <summary>Shows a small symbol instead of his eyes.</summary>
         [HttpPost("show/icon")]
         public Task<ActionReply> ShowIcon(ShowIconRequest request)
         {
-            return Do("Show icon", () =>
-            {
-                Robot.ShowIcon(request.Icon, request.Seconds);
-                return $"{request.Icon} is on his screen";
-            });
+            return Reply(Actions.ShowIcon(request.Icon, request.Seconds));
         }
 
         /// <summary>
@@ -101,77 +68,28 @@ namespace Cozmos.Api.Controllers
         {
             using MemoryStream file = new MemoryStream();
             await Request.Body.CopyToAsync(file);
-            return await Do("Show picture", () =>
-            {
-                using Image picture = ReadPicture(file);
-                Robot.ShowImage(picture, seconds);
-                return "The picture is on his screen";
-            });
+            return await Reply(Actions.ShowPicture(file, seconds));
         }
 
         /// <summary>Brings his eyes back right away.</summary>
         [HttpPost("show/eyes")]
         public Task<ActionReply> ShowEyes()
         {
-            return Do("Show eyes", () =>
-            {
-                Robot.ShowEyes();
-                return "His eyes are back";
-            });
+            return Reply(Actions.ShowEyes());
         }
 
         /// <summary>Sets the three lights along his back.</summary>
         [HttpPost("lights/back")]
         public Task<ActionReply> SetBackLights(BackLightsRequest request)
         {
-            return Do("Back lights", () =>
-            {
-                Color front = ReadColor(request.Front);
-                Color middle = ReadColor(request.Middle ?? request.Front);
-                Color back = ReadColor(request.Back ?? request.Front);
-                Robot.SetBackLights(front, middle, back, request.Effect);
-                return "The lights on his back are set";
-            });
+            return Reply(Actions.SetBackLights(request.Front, request.Middle, request.Back, request.Effect));
         }
 
         /// <summary>Turns the small red lights on his sides on or off. They pulse when his battery is low.</summary>
         [HttpPost("lights/side")]
         public Task<ActionReply> SetSideLights(SideLightsRequest request)
         {
-            return Do("Side lights", () =>
-            {
-                Robot.SetSideLights(request.Left, request.Right, request.Effect);
-                return "The lights on his sides are set";
-            });
-        }
-
-        private (bool IsComplete, string Message) DescribeSound(string message)
-        {
-            return Robot.IsConnected ? (true, message) : (false, "Contact was lost, so he may not have finished");
-        }
-
-        private static Image ReadPicture(Stream file)
-        {
-            try
-            {
-                return Image.FromStream(file);
-            }
-            catch (ArgumentException)
-            {
-                throw new CozmoException("That is not a picture file that he can show.");
-            }
-        }
-
-        private static Color ReadColor(string text)
-        {
-            try
-            {
-                return ColorTranslator.FromHtml(text);
-            }
-            catch (Exception exception) when (exception is ArgumentException || exception is FormatException)
-            {
-                throw new CozmoException($"'{text}' is not a color. Use a name such as Red, or a code such as #FF8000.");
-            }
+            return Reply(Actions.SetSideLights(request.Left, request.Right, request.Effect));
         }
     }
 }

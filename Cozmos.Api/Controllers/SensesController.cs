@@ -2,7 +2,6 @@ using System.Globalization;
 using Cozmos.Api.Events;
 using Cozmos.Api.Jobs;
 using Cozmos.Api.Replies;
-using Cozmos.Library;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Cozmos.Api.Controllers
@@ -10,16 +9,21 @@ namespace Cozmos.Api.Controllers
     /// <summary>What Cozmo knows, sees and hears. Nothing here changes anything.</summary>
     public class SensesController : CozmoController
     {
-        public SensesController(CozmoRobot robot, JobRunner jobs, EventLog events)
-            : base(robot, jobs, events)
+        private readonly JobRunner _jobs;
+        private readonly EventLog _events;
+
+        public SensesController(CozmoActions actions, JobRunner jobs, EventLog events)
+            : base(actions)
         {
+            _jobs = jobs;
+            _events = events;
         }
 
         /// <summary>How he is right now: connection, dangers, position, battery and running jobs.</summary>
         [HttpGet("status")]
         public StatusReply GetStatus()
         {
-            return GetStatusReply();
+            return Actions.GetStatus();
         }
 
         /// <summary>
@@ -31,14 +35,10 @@ namespace Cozmos.Api.Controllers
         [ProducesResponseType<FileResult>(StatusCodes.Status200OK, "image/jpeg")]
         public FileContentResult GetPhoto()
         {
-            CheckConnected();
-            byte[] jpeg = Robot.TakePhoto();
-            SensorState? sensors = Robot.Sensors;
-            if (sensors != null)
-            {
-                Response.Headers["Cozmo-Heading-Degrees"] = sensors.HeadingDegrees.ToString("F0", CultureInfo.InvariantCulture);
-                Response.Headers["Cozmo-Head-Degrees"] = sensors.HeadAngleDegrees.ToString("F0", CultureInfo.InvariantCulture);
-            }
+            byte[] jpeg = Actions.TakePhoto();
+            StatusReply status = Actions.GetStatus();
+            Response.Headers["Cozmo-Heading-Degrees"] = status.HeadingDegrees?.ToString(CultureInfo.InvariantCulture);
+            Response.Headers["Cozmo-Head-Degrees"] = status.HeadDegrees?.ToString(CultureInfo.InvariantCulture);
             return File(jpeg, "image/jpeg");
         }
 
@@ -51,7 +51,7 @@ namespace Cozmos.Api.Controllers
         [HttpGet("events")]
         public List<CozmoEvent> GetEvents(int after = 0, EventKind? kind = null)
         {
-            return Events.GetAfter(after).Where(e => kind == null || e.Kind == kind).ToList();
+            return _events.GetAfter(after).Where(e => kind == null || e.Kind == kind).ToList();
         }
 
         /// <summary>Whether a job is still running, and what happened if it is not.</summary>
@@ -59,7 +59,7 @@ namespace Cozmos.Api.Controllers
         [ProducesResponseType<ErrorReply>(StatusCodes.Status404NotFound)]
         public ActionResult<Job> GetJob(int id)
         {
-            Job? job = Jobs.Find(id);
+            Job? job = _jobs.Find(id);
             return job == null ? NotFound(new ErrorReply($"There is no job {id}. Only the last 50 are kept.")) : job;
         }
     }

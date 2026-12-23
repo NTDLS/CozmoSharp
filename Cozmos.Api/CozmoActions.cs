@@ -1,0 +1,318 @@
+using System.Drawing;
+using Cozmos.Api.Events;
+using Cozmos.Api.Jobs;
+using Cozmos.Api.Replies;
+using Cozmos.Library;
+using Cozmos.Library.Face;
+using Cozmos.Library.Reactions;
+using Cozmos.Library.Speech;
+using Icon = Cozmos.Library.Face.Icon;  // Windows also has something called Icon
+
+namespace Cozmos.Api
+{
+    /// <summary>
+    /// Everything Cozmo can be asked to do. The web calls and the MCP tools both use this, so
+    /// the limits are the same for both. Each action returns a job that says what really happened,
+    /// or throws a CozmoException if he refused. A move stops if the caller cancels.
+    /// </summary>
+    public class CozmoActions
+    {
+        public const float MinDistanceMm = -100;
+        public const float MaxDistanceMm = 500;
+        public const float MaxTurnDegrees = 360;
+        public const int MaxSpeechLength = 500;
+
+        /// <summary>His head and arm never stop exactly where they were told to. In degrees and millimeters.</summary>
+        private const float CloseEnough = 4;
+
+        private static readonly TimeSpan TimeToArrive = TimeSpan.FromSeconds(2);
+
+        private readonly CozmoRobot _robot;
+        private readonly JobRunner _jobs;
+        private readonly EventLog _events;
+        private readonly ApiSettings _settings;
+
+        public CozmoActions(CozmoRobot robot, JobRunner jobs, EventLog events, ApiSettings settings)
+        {
+            _robot = robot;
+            _jobs = jobs;
+            _events = events;
+            _settings = settings;
+        }
+
+        public StatusReply GetStatus()
+        {
+            return new StatusReply(_robot, _jobs, _events);
+        }
+
+        /// <summary>Returns a JPEG file.</summary>
+        public byte[] TakePhoto()
+        {
+            CheckConnected();
+            return _robot.TakePhoto();
+        }
+
+        // ---------------------------------------------------------------- Moves
+
+        public Task<Job> Drive(float distanceMm, bool inBackground, CancellationToken cancel)
+        {
+            CheckRange("The distance", distanceMm, MinDistanceMm, MaxDistanceMm);
+            return Run($"Drive {distanceMm} mm", true, inBackground, cancel, () =>
+            {
+                MoveResult result = _robot.DriveDistance(distanceMm);
+                return (result.IsComplete, result.Message);
+            });
+        }
+
+        public Task<Job> Turn(float degrees, bool inBackground, CancellationToken cancel)
+        {
+            CheckRange("The angle", degrees, -MaxTurnDegrees, MaxTurnDegrees);
+            return Run($"Turn {degrees} degrees", true, inBackground, cancel, () =>
+            {
+                MoveResult result = _robot.Turn(degrees);
+                return (result.IsComplete, result.Message);
+            });
+        }
+
+        public Task<Job> MoveHead(float degrees, CancellationToken cancel)
+        {
+            CheckRange("The head angle", degrees, CozmoRobot.MinHeadDegrees, CozmoRobot.MaxHeadDegrees);
+            return Run($"Head to {degrees} degrees", true, false, cancel, () =>
+            {
+                _robot.SetHeadAngle(degrees);
+                return WaitFor("His head", "degrees", degrees, sensors => sensors.HeadAngleDegrees);
+            });
+        }
+
+        public Task<Job> MoveArm(float heightMm, CancellationToken cancel)
+        {
+            CheckRange("The arm height", heightMm, CozmoRobot.MinArmHeightMm, CozmoRobot.MaxArmHeightMm);
+            return Run($"Arm to {heightMm} mm", true, false, cancel, () =>
+            {
+                _robot.SetArmHeight(heightMm);
+                return WaitFor("His arm", "mm", heightMm, sensors => sensors.ArmHeightMm);
+            });
+        }
+
+        public Task<Job> React(Reaction reaction, bool inBackground, CancellationToken cancel)
+        {
+            return Run(reaction.ToString(), true, inBackground, cancel, () =>
+            {
+                ReactionResult result = _robot.React(reaction);
+                return (result.IsComplete, result.Message);
+            });
+        }
+
+        /// <summary>Ends every move. This works even while he is not connected.</summary>
+        public Task Stop()
+        {
+            return _jobs.Stop();
+        }
+
+        // ---------------------------------------------------------------- Expressions
+
+        public Task<Job> SetEmotion(Emotion emotion)
+        {
+            return Do("Emotion", () =>
+            {
+                _robot.Emotion = emotion;
+                return $"He looks {emotion}";
+            });
+        }
+
+        public Task<Job> Say(string text, bool inBackground, CancellationToken cancel)
+        {
+            CheckLength(text, MaxSpeechLength);
+            return Run("Say", false, inBackground, cancel, () =>
+            {
+                _robot.Say(text);
+                return DescribeSound("Said it");
+            });
+        }
+
+        public Task<Job> PlayChirp(Chirp chirp, bool inBackground, CancellationToken cancel)
+        {
+            return Run($"Chirp {chirp}", false, inBackground, cancel, () =>
+            {
+                _robot.PlayChirp(chirp);
+                return DescribeSound("Chirped");
+            });
+        }
+
+        public Task<Job> SetVolume(int percent)
+        {
+            CheckRange("The volume", percent, 0, 100);
+            return Do("Volume", () =>
+            {
+                _robot.VolumePercent = Math.Min(percent, _settings.MaxVolumePercent);
+                return percent > _settings.MaxVolumePercent
+                    ? $"The volume is {_robot.VolumePercent} percent, because his owner does not allow more"
+                    : $"The volume is {_robot.VolumePercent} percent";
+            });
+        }
+
+        public Task<Job> ShowText(string text, float seconds)
+        {
+            CheckLength(text, CozmoRobot.MaxTextLength);
+            CheckSeconds(seconds);
+            return Do("Show text", () =>
+            {
+                _robot.ShowText(text, seconds);
+                return "The text is on his screen";
+            });
+        }
+
+        public Task<Job> ShowIcon(Icon icon, float seconds)
+        {
+            CheckSeconds(seconds);
+            return Do("Show icon", () =>
+            {
+                _robot.ShowIcon(icon, seconds);
+                return $"{icon} is on his screen";
+            });
+        }
+
+        public Task<Job> ShowPicture(Stream file, float seconds)
+        {
+            CheckSeconds(seconds);
+            return Do("Show picture", () =>
+            {
+                using Image picture = ReadPicture(file);
+                _robot.ShowImage(picture, seconds);
+                return "The picture is on his screen";
+            });
+        }
+
+        public Task<Job> ShowEyes()
+        {
+            return Do("Show eyes", () =>
+            {
+                _robot.ShowEyes();
+                return "His eyes are back";
+            });
+        }
+
+        /// <summary>The middle and back lights are the same as the front if they are null.</summary>
+        public Task<Job> SetBackLights(string front, string? middle, string? back, LightEffect effect)
+        {
+            Color frontColor = ReadColor(front);
+            Color middleColor = ReadColor(middle ?? front);
+            Color backColor = ReadColor(back ?? front);
+            return Do("Back lights", () =>
+            {
+                _robot.SetBackLights(frontColor, middleColor, backColor, effect);
+                return "The lights on his back are set";
+            });
+        }
+
+        public Task<Job> SetSideLights(bool left, bool right, LightEffect effect)
+        {
+            return Do("Side lights", () =>
+            {
+                _robot.SetSideLights(left, right, effect);
+                return "The lights on his sides are set";
+            });
+        }
+
+        // ---------------------------------------------------------------- Running them
+
+        /// <summary>For something that is over right away.</summary>
+        private Task<Job> Do(string name, Func<string> work)
+        {
+            return Run(name, false, false, CancellationToken.None, () => (true, work()));
+        }
+
+        /// <param name="name">For people and the LLM to read.</param>
+        /// <param name="moves">True if Stop has to end it.</param>
+        /// <param name="inBackground">Returns while it is still running.</param>
+        /// <param name="cancel">Cancelled when the caller no longer waits.</param>
+        /// <param name="work">Does it, and returns whether he did all of it, and what happened.</param>
+        private Task<Job> Run(
+            string name, bool moves, bool inBackground, CancellationToken cancel,
+            Func<(bool IsComplete, string Message)> work)
+        {
+            CheckConnected();
+            return _jobs.Run(name, moves, inBackground, work, cancel);
+        }
+
+        /// <summary>Waits until he gets there, and says where he really is.</summary>
+        private (bool IsComplete, string Message) WaitFor(
+            string part, string unit, float target, Func<SensorState, float> getValue)
+        {
+            DateTime end = DateTime.UtcNow + TimeToArrive;
+            while (true)
+            {
+                SensorState sensors = _robot.Sensors ?? throw new CozmoException("Contact with Cozmo was lost.");
+                float value = getValue(sensors);
+                bool isThere = Math.Abs(value - target) <= CloseEnough;
+                if (isThere || DateTime.UtcNow > end)
+                {
+                    return (isThere, $"{part} is at {value:F0} {unit}");
+                }
+                Thread.Sleep(30);
+            }
+        }
+
+        private (bool IsComplete, string Message) DescribeSound(string message)
+        {
+            return _robot.IsConnected ? (true, message) : (false, "Contact was lost, so he may not have finished");
+        }
+
+        // ---------------------------------------------------------------- Checks
+
+        private void CheckConnected()
+        {
+            if (!_robot.IsConnected)
+            {
+                throw new CozmoException(
+                    "Cozmo is not connected. Wait a little and check the status again. " +
+                    "If his owner let another program use him, the owner has to connect him again.");
+            }
+        }
+
+        private static void CheckSeconds(float seconds)
+        {
+            CheckRange("The time in seconds", seconds, 1, CozmoRobot.MaxShowSeconds);
+        }
+
+        private static void CheckRange(string name, float value, float min, float max)
+        {
+            if (!(value >= min && value <= max))
+            {
+                throw new CozmoException($"{name} must be between {min} and {max}, but it was {value}.");
+            }
+        }
+
+        private static void CheckLength(string text, int max)
+        {
+            if (string.IsNullOrWhiteSpace(text) || text.Length > max)
+            {
+                throw new CozmoException($"The text must have between 1 and {max} characters.");
+            }
+        }
+
+        private static Image ReadPicture(Stream file)
+        {
+            try
+            {
+                return Image.FromStream(file);
+            }
+            catch (ArgumentException)
+            {
+                throw new CozmoException("That is not a picture file that he can show.");
+            }
+        }
+
+        private static Color ReadColor(string text)
+        {
+            try
+            {
+                return ColorTranslator.FromHtml(text);
+            }
+            catch (Exception exception) when (exception is ArgumentException || exception is FormatException)
+            {
+                throw new CozmoException($"'{text}' is not a color. Use a name such as Red, or a code such as #FF8000.");
+            }
+        }
+    }
+}

@@ -1,7 +1,4 @@
-using Cozmos.Api.Events;
-using Cozmos.Api.Jobs;
 using Cozmos.Api.Replies;
-using Cozmos.Library;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Cozmos.Api.Controllers
@@ -11,8 +8,8 @@ namespace Cozmos.Api.Controllers
     {
         private readonly RobotConnector _connector;
 
-        public ConnectionController(CozmoRobot robot, JobRunner jobs, EventLog events, RobotConnector connector)
-            : base(robot, jobs, events)
+        public ConnectionController(CozmoActions actions, RobotConnector connector)
+            : base(actions)
         {
             _connector = connector;
         }
@@ -25,7 +22,7 @@ namespace Cozmos.Api.Controllers
         public StatusReply Connect()
         {
             _connector.Connect();
-            return GetStatusReply();
+            return Actions.GetStatus();
         }
 
         /// <summary>Lets go of Cozmo, so that another program can use him, until the next connect.</summary>
@@ -33,7 +30,7 @@ namespace Cozmos.Api.Controllers
         public StatusReply Disconnect()
         {
             _connector.Disconnect();
-            return GetStatusReply();
+            return Actions.GetStatus();
         }
     }
 }

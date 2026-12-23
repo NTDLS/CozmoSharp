@@ -7,7 +7,7 @@ namespace Cozmos.Api.Requests
         /// <summary>
         /// How far to drive straight. Negative is backward, where he cannot sense an edge.
         /// </summary>
-        [Range(-100, 500)]
+        [Range(CozmoActions.MinDistanceMm, CozmoActions.MaxDistanceMm)]
         public required float DistanceMm { get; init; }
     }
 }
