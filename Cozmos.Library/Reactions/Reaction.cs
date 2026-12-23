@@ -1,8 +1,8 @@
 namespace Cozmos.Library.Reactions
 {
     /// <summary>
-    /// Short performances with his eyes, head, arm, lights and sounds. None of them use his
-    /// wheels, so they are fine on a desk. ReactionScripts has the steps of each one.
+    /// Short performances with his eyes, head, arm, lights and sounds. ReactionScripts has the
+    /// steps of each one.
     /// </summary>
     public enum Reaction
     {
@@ -18,6 +18,19 @@ namespace Cozmos.Library.Reactions
         /// <summary>He stays asleep until he wakes up, or until he shows an emotion or another reaction.</summary>
         FallAsleep,
 
-        WakeUp
+        WakeUp,
+
+        // These also use his wheels, so he needs some room.
+
+        /// <summary>For "no". His head cannot turn, so all of him does.</summary>
+        ShakeHead,
+
+        HappyWiggle,
+        Celebrate,
+        Startled,
+        Tantrum,
+        LookAround,
+        Sneak,
+        Dizzy
     }
 }

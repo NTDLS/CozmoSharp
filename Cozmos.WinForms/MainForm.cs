@@ -328,7 +328,8 @@ namespace Cozmos.WinForms
             reactionsPanel.Enabled = false;  // one at a time
             try
             {
-                await Task.Run(() => _robot.React(reaction));
+                ReactionResult result = await Task.Run(() => _robot.React(reaction));
+                statusLabel.Text = result.Message;
             }
             catch (CozmoException exception)
             {

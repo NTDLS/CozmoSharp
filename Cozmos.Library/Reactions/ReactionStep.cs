@@ -35,6 +35,21 @@ namespace Cozmos.Library.Reactions
         /// <summary>Radians per second.</summary>
         public float ArmSpeed { get; init; } = 4;
 
+        /// <summary>
+        /// Turns on the spot. This is measured in degrees from the way he faced when the reaction
+        /// started, so 0 is back to the start. Positive is left.
+        /// </summary>
+        public float? TurnTo { get; init; }
+
+        /// <summary>
+        /// Drives straight for the whole step: 1 is forward and -1 is backward. He cannot sense
+        /// an edge behind him, so keep it short, and drive back again afterward.
+        /// </summary>
+        public int DriveDirection { get; init; }
+
+        /// <summary>Millimeters per second. 40 is the fastest for turning and going backward.</summary>
+        public float WheelSpeed { get; init; } = 40;
+
         public Chirp? Chirp { get; init; }
 
         /// <summary>The lights on his back. Color.Black is off.</summary>

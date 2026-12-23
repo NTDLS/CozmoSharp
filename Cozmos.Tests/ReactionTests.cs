@@ -15,7 +15,7 @@ namespace Cozmos.Tests
 
         public ReactionTests()
         {
-            _player = new ReactionPlayer(_performed.Add, () => _isConnected, () => TimeSpan.FromMilliseconds(_time), Wait);
+            _player = new ReactionPlayer(_performed.Add, step => _isConnected, () => TimeSpan.FromMilliseconds(_time), Wait);
         }
 
         [TestMethod]

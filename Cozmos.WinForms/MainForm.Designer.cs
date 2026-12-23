@@ -343,7 +343,7 @@ namespace Cozmos.WinForms
             reactionsPanel.Enabled = false;
             reactionsPanel.Location = new Point(9, 565);
             reactionsPanel.Name = "reactionsPanel";
-            reactionsPanel.Size = new Size(950, 38);
+            reactionsPanel.Size = new Size(950, 72);
             reactionsPanel.TabIndex = 13;
             // 
             // screenPanel
@@ -537,7 +537,7 @@ namespace Cozmos.WinForms
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(964, 610);
+            ClientSize = new Size(964, 644);
             Controls.Add(connectButton);
             Controls.Add(disconnectButton);
             Controls.Add(sensorsButton);

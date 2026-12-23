@@ -109,9 +109,112 @@ namespace Cozmos.Library.Reactions
                         new ReactionStep { CloseEyes = false, Chirp = Chirp.Greeting, Seconds = 0.5f }
                     };
 
+                case Reaction.ShakeHead:
+                    return new[]
+                    {
+                        new ReactionStep { Chirp = Chirp.No, Head = 5, TurnTo = 15, Seconds = 0.55f },
+                        new ReactionStep { TurnTo = -15, Seconds = 0.85f },
+                        new ReactionStep { TurnTo = 15, Seconds = 0.85f },
+                        new ReactionStep { TurnTo = -15, Seconds = 0.85f },
+                        new ReactionStep { TurnTo = 0, Seconds = 0.8f }
+                    };
+
+                case Reaction.HappyWiggle:
+                    return new[]
+                    {
+                        new ReactionStep { Emotion = Emotion.Excited, Chirp = Chirp.Happy, Head = 25, TurnTo = 10, Seconds = 0.45f },
+                        new ReactionStep { TurnTo = -10, Seconds = 0.55f },
+                        new ReactionStep { TurnTo = 10, Seconds = 0.55f },
+                        new ReactionStep { Chirp = Chirp.Happy, TurnTo = -10, Seconds = 0.55f },
+                        new ReactionStep { TurnTo = 10, Seconds = 0.55f },
+                        new ReactionStep { TurnTo = -10, Seconds = 0.55f },
+                        new ReactionStep { TurnTo = 0, Seconds = 0.7f }
+                    };
+
+                case Reaction.Celebrate:
+                    return new[]
+                    {
+                        new ReactionStep { Emotion = Emotion.Excited, Chirp = Chirp.Excited, Head = 35, Arm = 90, TurnTo = 360, Lights = Color.Red, Seconds = 0.5f },
+                        new ReactionStep { Arm = 50, TurnTo = 360, Lights = Color.Orange, Seconds = 0.5f },
+                        new ReactionStep { Arm = 90, TurnTo = 360, Lights = Color.Yellow, Seconds = 0.5f },
+                        new ReactionStep { Arm = 50, TurnTo = 360, Lights = Color.Lime, Seconds = 0.5f },
+                        new ReactionStep { Chirp = Chirp.Excited, Arm = 90, TurnTo = 360, Lights = Color.Cyan, Seconds = 0.5f },
+                        new ReactionStep { Arm = 50, TurnTo = 360, Lights = Color.Blue, Seconds = 0.5f },
+                        new ReactionStep { Arm = 90, TurnTo = 360, Lights = Color.Magenta, Seconds = 0.5f },
+                        new ReactionStep { Arm = 50, TurnTo = 360, Lights = Color.White, Seconds = 0.5f },
+                        new ReactionStep { Chirp = Chirp.Excited, Arm = 90, TurnTo = 360, Lights = Color.Red, Seconds = 0.5f },
+                        new ReactionStep { Arm = 50, TurnTo = 360, Lights = Color.Orange, Seconds = 0.5f },
+                        new ReactionStep { Arm = 90, TurnTo = 360, Lights = Color.Yellow, Seconds = 0.5f },
+                        new ReactionStep { Arm = 32, ArmSpeed = 2, TurnTo = 360, Lights = Color.Black, Seconds = 1.3f }
+                    };
+
+                case Reaction.Startled:
+                    // He goes back to where he was, so that being startled often cannot push him off a table.
+                    return new[]
+                    {
+                        new ReactionStep { Emotion = Emotion.Surprised, Chirp = Chirp.Surprised, Head = 44, HeadSpeed = 10, DriveDirection = -1, Seconds = 0.7f },
+                        new ReactionStep { Seconds = 1 },
+                        new ReactionStep { Emotion = Emotion.Curious, Head = 10, HeadSpeed = 1, DriveDirection = 1, WheelSpeed = 20, Seconds = 1.1f },
+                        new ReactionStep { Seconds = 0.5f }
+                    };
+
+                case Reaction.Tantrum:
+                    return new[]
+                    {
+                        new ReactionStep { Emotion = Emotion.Angry, Chirp = Chirp.Angry, Head = -10, Arm = 65, ArmSpeed = 8, TurnTo = 10, Seconds = 0.4f },
+                        new ReactionStep { Arm = 32, ArmSpeed = 10, TurnTo = -10, Seconds = 0.5f },
+                        new ReactionStep { Arm = 65, ArmSpeed = 8, TurnTo = 10, Seconds = 0.5f },
+                        new ReactionStep { Arm = 32, ArmSpeed = 10, TurnTo = -10, Seconds = 0.5f },
+                        new ReactionStep { Chirp = Chirp.Angry, Arm = 65, ArmSpeed = 8, TurnTo = 10, Seconds = 0.5f },
+                        new ReactionStep { Arm = 32, ArmSpeed = 10, TurnTo = -10, Seconds = 0.5f },
+                        new ReactionStep { Arm = 65, ArmSpeed = 8, TurnTo = 10, Seconds = 0.5f },
+                        new ReactionStep { Arm = 32, ArmSpeed = 10, TurnTo = 0, Seconds = 0.6f },
+                        new ReactionStep { Seconds = 0.8f }
+                    };
+
+                case Reaction.LookAround:
+                    return new[]
+                    {
+                        new ReactionStep { Emotion = Emotion.Curious, Chirp = Chirp.Curious, Head = 25, HeadSpeed = 1.5f, TurnTo = 45, WheelSpeed = 30, Seconds = 1.5f },
+                        new ReactionStep { Head = 0, HeadSpeed = 1.5f, Seconds = 0.6f },
+                        new ReactionStep { Head = 25, HeadSpeed = 1.5f, TurnTo = 0, WheelSpeed = 30, Seconds = 1.5f },
+                        new ReactionStep { Head = 0, HeadSpeed = 1.5f, Seconds = 0.6f },
+                        new ReactionStep { Head = 25, HeadSpeed = 1.5f, TurnTo = -45, WheelSpeed = 30, Seconds = 1.5f },
+                        new ReactionStep { Head = 0, HeadSpeed = 1.5f, Seconds = 0.6f },
+                        new ReactionStep { Head = 5, HeadSpeed = 1.5f, TurnTo = 0, WheelSpeed = 30, Seconds = 1.6f }
+                    };
+
+                case Reaction.Sneak:
+                    return new[]
+                    {
+                        new ReactionStep { Emotion = Emotion.Bored, Head = -20, HeadSpeed = 1, Look = (-12, 0), Seconds = 0.8f },
+                        new ReactionStep { Look = (-12, 0), DriveDirection = 1, WheelSpeed = 25, Seconds = 0.6f },
+                        new ReactionStep { Look = (12, 0), Seconds = 0.4f },
+                        new ReactionStep { Look = (12, 0), DriveDirection = 1, WheelSpeed = 25, Seconds = 0.6f },
+                        new ReactionStep { Look = (-12, 0), Seconds = 0.4f },
+                        new ReactionStep { Look = (-12, 0), DriveDirection = 1, WheelSpeed = 25, Seconds = 0.6f },
+                        new ReactionStep { Look = (0, 0), Seconds = 0.6f }
+                    };
+
+                case Reaction.Dizzy:
+                    return new[]
+                    {
+                        new ReactionStep { Emotion = Emotion.Bored, Chirp = Chirp.Sleepy, Head = 15, HeadSpeed = 1, Look = (10, 0), TurnTo = 10, WheelSpeed = 25, Seconds = 0.7f },
+                        new ReactionStep { Head = 0, HeadSpeed = 1, Look = (0, 4), TurnTo = -10, WheelSpeed = 25, Seconds = 1.1f },
+                        new ReactionStep { Head = 15, HeadSpeed = 1, Look = (-10, 0), TurnTo = 10, WheelSpeed = 25, Seconds = 1.1f },
+                        new ReactionStep { Head = 0, HeadSpeed = 1, Look = (0, -4), TurnTo = -10, WheelSpeed = 25, Seconds = 1.1f },
+                        new ReactionStep { Head = 15, HeadSpeed = 1, Look = (10, 0), TurnTo = 10, WheelSpeed = 25, Seconds = 1.1f },
+                        new ReactionStep { Head = 5, HeadSpeed = 1, Look = (0, 0), TurnTo = 0, WheelSpeed = 25, Seconds = 1 }
+                    };
+
                 default:
                     throw new ArgumentOutOfRangeException(nameof(reaction));
             }
+        }
+
+        public static bool UsesWheels(Reaction reaction)
+        {
+            return Get(reaction).Any(step => step.TurnTo != null || step.DriveDirection != 0);
         }
 
         /// <summary>

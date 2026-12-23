@@ -53,7 +53,8 @@ namespace Cozmos.Library
         private readonly BatteryMonitor _battery;
         private readonly Eyes _eyes = new Eyes(new Random());
         private readonly ReactionPlayer _reactionPlayer;
-        private readonly object _oneReactionAtATime = new object();
+        private readonly object _oneActionAtATime = new object();
+        private ReactionWheels? _reactionWheels;
         private Reconnector? _reconnector;
         private CozmoWifi? _wifi;
         private Connection? _connection;
@@ -71,7 +72,7 @@ namespace Cozmos.Library
         public CozmoRobot()
         {
             _battery = new BatteryMonitor(() => _clock.Elapsed);
-            _reactionPlayer = new ReactionPlayer(PerformStep, () => IsConnected, () => _clock.Elapsed, Thread.Sleep);
+            _reactionPlayer = new ReactionPlayer(PerformStep, UpdateReaction, () => _clock.Elapsed, Thread.Sleep);
         }
 
         /// <summary>The latest sensor readings, or null while he is not connected.</summary>
@@ -237,13 +238,13 @@ namespace Cozmos.Library
         /// </summary>
         public MoveResult DriveDistance(float millimeters)
         {
-            return GetMover().DriveDistance(millimeters);
+            return RunAlone(() => GetMover().DriveDistance(millimeters));
         }
 
         /// <summary>Turns on the spot, and returns when done. Positive is left.</summary>
         public MoveResult Turn(float degrees)
         {
-            return GetMover().Turn(degrees);
+            return RunAlone(() => GetMover().Turn(degrees));
         }
 
         /// <summary>Stops the wheels, head and arm, and ends any move or reaction.</summary>
@@ -280,36 +281,78 @@ namespace Cozmos.Library
         }
 
         /// <summary>
-        /// Performs a reaction, and returns when he is done. Returns false if it ended early,
-        /// because of Stop or lost contact.
+        /// Performs a reaction, and returns when he is done. Any danger ends it early. On his
+        /// charger he leaves out the wheels, so that he does not drive off it.
         /// </summary>
-        public bool React(Reaction reaction)
+        public ReactionResult React(Reaction reaction)
         {
-            lock (_oneReactionAtATime)
+            return RunAlone(() => PerformReaction(reaction));
+        }
+
+        private ReactionResult PerformReaction(Reaction reaction)
+        {
+            SensorState sensors = _sensors ?? throw new CozmoException("Cozmo is not connected.");
+            float headBefore = _headTarget ?? sensors.HeadAngleDegrees;
+            float armBefore = sensors.ArmHeightMm;
+            Emotion emotionBefore = _eyes.AreClosed ? Emotion.Neutral : _eyes.Emotion;  // closed means asleep
+            if (reaction != Reaction.WakeUp)
             {
-                SensorState sensors = _sensors ?? throw new CozmoException("Cozmo is not connected.");
-                float headBefore = _headTarget ?? sensors.HeadAngleDegrees;
-                float armBefore = sensors.ArmHeightMm;
-                Emotion emotionBefore = _eyes.AreClosed ? Emotion.Neutral : _eyes.Emotion;  // closed means asleep
-                if (reaction != Reaction.WakeUp)
-                {
-                    _eyes.AreClosed = false;
-                }
+                _eyes.AreClosed = false;
+            }
 
-                bool isComplete = _reactionPlayer.Play(ReactionScripts.Get(reaction));
-                _eyes.LookAround();
-                if (isComplete && ReactionScripts.ChangesHim(reaction))
-                {
-                    return true;
-                }
+            bool usesWheels = ReactionScripts.UsesWheels(reaction);
+            bool skipsWheels = usesWheels && sensors.IsOnCharger;
+            _reactionWheels = usesWheels && !skipsWheels ? new ReactionWheels(GetReflexes(), () => _sensors) : null;
+            _reactionWheels?.Start();
 
+            bool isComplete = _reactionPlayer.Play(ReactionScripts.Get(reaction));
+
+            List<Hazard> hazards = GetHazards();
+            _reactionWheels?.Stop();
+            _eyes.LookAround();
+            if (!isComplete)
+            {
                 Emotion = emotionBefore;
-                if (isComplete)
-                {
-                    SetHeadAngle(headBefore);
-                    SetArmHeight(armBefore);
-                }
-                return isComplete;
+                string reason = hazards.Count == 0
+                    ? "he was told to stop"
+                    : string.Join(", ", hazards.Select(HazardText.Describe));
+                return new ReactionResult(false, $"{reaction} ended early: {reason}");
+            }
+
+            if (!ReactionScripts.ChangesHim(reaction))
+            {
+                Emotion = emotionBefore;
+                SetHeadAngle(headBefore);
+                SetArmHeight(armBefore);
+            }
+            return new ReactionResult(true, skipsWheels
+                ? $"{reaction} done, without his wheels because he is on his charger"
+                : $"{reaction} done");
+        }
+
+        /// <summary>Returns false when a reaction has to end.</summary>
+        private bool UpdateReaction(ReactionStep step)
+        {
+            return IsConnected && (_reactionWheels == null || _reactionWheels.Update(step));
+        }
+
+        /// <summary>
+        /// Two moves or reactions at once would fight over his wheels, so the second one is
+        /// refused.
+        /// </summary>
+        private T RunAlone<T>(Func<T> action)
+        {
+            if (!Monitor.TryEnter(_oneActionAtATime))
+            {
+                throw new CozmoException("Cozmo is still busy with another move or reaction.");
+            }
+            try
+            {
+                return action();
+            }
+            finally
+            {
+                Monitor.Exit(_oneActionAtATime);
             }
         }
 
@@ -485,6 +528,11 @@ namespace Cozmos.Library
         private Mover GetMover()
         {
             return _mover ?? throw new CozmoException("Cozmo is not connected.");
+        }
+
+        private Reflexes GetReflexes()
+        {
+            return _reflexes ?? throw new CozmoException("Cozmo is not connected.");
         }
 
         private FramePlayer GetFramePlayer()
