@@ -60,6 +60,35 @@ namespace Cozmos.Api.Controllers
             return File(jpeg ?? throw new CozmoException(job.Message), "image/jpeg");
         }
 
+        /// <summary>
+        /// Turns, up to a full circle, until he recognizes one of his cubes, and then faces it. The
+        /// message says how far away it is. He only recognizes a cube within about 300 mm.
+        /// </summary>
+        [HttpPost("find-cube")]
+        public Task<ActionReply> FindCube(FindCubeRequest request)
+        {
+            return Reply(Actions.FindCube(request.Cube, CallerLeft));
+        }
+
+        /// <summary>
+        /// Finds a cube, lines up with it, drives in while he steers by his camera, lifts it, and checks
+        /// that he has it. This can take a minute.
+        /// </summary>
+        [HttpPost("pick-up-cube")]
+        public Task<ActionReply> PickUpCube(FindCubeRequest request)
+        {
+            return Reply(Actions.PickUpCube(request.Cube, CallerLeft));
+        }
+
+        /// <summary>
+        /// Lowers the cube that he holds, and backs away 60 mm. He cannot sense an edge behind him.
+        /// </summary>
+        [HttpPost("put-down-cube")]
+        public Task<ActionReply> PutDownCube()
+        {
+            return Reply(Actions.PutDownCube(CallerLeft));
+        }
+
         /// <summary>Tilts his head to an angle. His camera is in his head, so this aims it too.</summary>
         [HttpPost("head")]
         public Task<ActionReply> MoveHead(HeadRequest request)

@@ -22,11 +22,14 @@ namespace Cozmos.Tests
         private SensorState _sensors = null!;
         private Action _duringPhoto = () => { };
 
+        /// <summary>Where the pretend cube is, as a heading. Null if there is none.</summary>
+        private float? _cubeHeading;
+
         public ScannerTests()
         {
             _reflexes = new Reflexes((left, right) => _wheels = (left, right), () => _now);
             _mover = new Mover(_reflexes, () => _sensors, Wait);
-            _scanner = new Scanner(_mover, TakePhoto, () => _sensors);
+            _scanner = new Scanner(_mover, TakePhoto, () => _sensors, FindCubes);
             for (int i = 0; i < 20; i++)
             {
                 Wait(30);
@@ -81,6 +84,51 @@ namespace Cozmos.Tests
         }
 
         [TestMethod]
+        [DataRow(10f)]
+        [DataRow(-60f)]
+        [DataRow(180f)]
+        [DataRow(95f)]
+        public void TurnsToFaceACubeAnywhereAroundHim(float angle)
+        {
+            _cubeHeading = 170 + angle;
+            CubeSearchResult result = _scanner.FindCube(null);
+            Assert.IsNotNull(result.Cube, result.Message);
+            Assert.Contains("straight ahead", result.Message);
+            CheckAngles(new[] { angle }, new[] { _sensors.HeadingDegrees });
+        }
+
+        [TestMethod]
+        public void OnlyStopsForTheRightCube()
+        {
+            _cubeHeading = 170;
+            CubeSearchResult result = _scanner.FindCube(Cube.DeliSlicer);
+            Assert.IsNull(result.Cube);
+            Assert.Contains("did not see DeliSlicer", result.Message);
+            Assert.HasCount(8, _photoHeadings);
+            CheckAngles(new[] { 0f }, new[] { _sensors.HeadingDegrees });
+        }
+
+        [TestMethod]
+        public void SaysSoWhenTheCubeIsGone()
+        {
+            _cubeHeading = 185;
+            _duringPhoto = () => _cubeHeading = _photoHeadings.Count == 2 ? null : _cubeHeading;
+            CubeSearchResult result = _scanner.FindCube(null);
+            Assert.IsNull(result.Cube);
+            Assert.Contains("lost sight", result.Message);
+        }
+
+        [TestMethod]
+        public void CancelEndsTheSearch()
+        {
+            _duringPhoto = _scanner.Cancel;
+            CubeSearchResult result = _scanner.FindCube(null);
+            Assert.IsNull(result.Cube);
+            Assert.HasCount(1, _photoHeadings);
+            Assert.Contains("told to stop", result.Message);
+        }
+
+        [TestMethod]
         public void KnowsWhereThingsAreInAPhoto()
         {
             Assert.AreEqual(160, CameraView.GetColumn(0), 0.01f);
@@ -123,6 +171,26 @@ namespace Cozmos.Tests
             _duringPhoto();
             Wait(100);
             return photo;
+        }
+
+        private List<SeenCube> FindCubes(Photo photo)
+        {
+            List<SeenCube> cubes = new List<SeenCube>();
+            if (_cubeHeading != null)
+            {
+                float left = MathF.IEEERemainder(_cubeHeading.Value - photo.HeadingDegrees, 360);
+                if (Math.Abs(left) < CameraView.HalfWidthDegrees)
+                {
+                    cubes.Add(MakeCube(left));
+                }
+            }
+            return cubes;
+        }
+
+        private static SeenCube MakeCube(float degreesLeft)
+        {
+            (float sin, float cos) = MathF.SinCos(float.DegreesToRadians(degreesLeft));
+            return new SeenCube(Cube.Lamp, true, 200 * cos, 200 * sin, 0, 1);
         }
 
         private static byte[] MakeJpeg()

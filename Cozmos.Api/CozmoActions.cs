@@ -79,6 +79,39 @@ namespace Cozmos.Api
             return (job, jpeg);
         }
 
+        /// <summary>Turns until he sees a cube, and faces it.</summary>
+        /// <param name="cube">Which cube to look for, or null for any.</param>
+        /// <param name="cancel">Cancelled when the caller no longer waits.</param>
+        public Task<Job> FindCube(Cube? cube, CancellationToken cancel)
+        {
+            return Run($"Find {cube?.ToString() ?? "a cube"}", true, false, cancel, () =>
+            {
+                CubeSearchResult result = _robot.FindCube(cube);
+                return (result.Cube != null, result.Message);
+            });
+        }
+
+        /// <summary>Finds a cube and picks it up.</summary>
+        /// <param name="cube">Which cube, or null for the first one that he sees.</param>
+        /// <param name="cancel">Cancelled when the caller no longer waits.</param>
+        public Task<Job> PickUpCube(Cube? cube, CancellationToken cancel)
+        {
+            return Run($"Pick up {cube?.ToString() ?? "a cube"}", true, false, cancel, () =>
+            {
+                CubeLiftResult result = _robot.PickUpCube(cube);
+                return (result.IsComplete, result.Message);
+            });
+        }
+
+        public Task<Job> PutDownCube(CancellationToken cancel)
+        {
+            return Run("Put down the cube", true, false, cancel, () =>
+            {
+                CubeLiftResult result = _robot.PutDownCube();
+                return (result.IsComplete, result.Message);
+            });
+        }
+
         // ---------------------------------------------------------------- Moves
 
         public Task<Job> Drive(float distanceMm, bool inBackground, CancellationToken cancel)

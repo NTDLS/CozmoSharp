@@ -1,5 +1,8 @@
 # Third-party notices
 
+Cozmos.Library uses OpenCvSharp (https://github.com/shimat/opencvsharp) and OpenCV (https://opencv.org),
+both under the Apache License 2.0, to find his cubes in photos.
+
 Cozmos.Library is a C# port of parts of PyCozmo (https://github.com/zayfod/pycozmo).
 
 ## PyCozmo license

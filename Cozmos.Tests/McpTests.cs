@@ -42,7 +42,7 @@ namespace Cozmos.Tests
             IList<McpClientTool> tools = await client.ListToolsAsync();
             string[] names =
             {
-                "get_status", "get_events", "take_picture", "scan_sides", "scan_circle", "drive", "turn", "move_head", "move_arm", "react", "stop",
+                "get_status", "get_events", "take_picture", "scan_sides", "scan_circle", "find_cube", "pick_up_cube", "put_down_cube", "drive", "turn", "move_head", "move_arm", "react", "stop",
                 "set_emotion", "say", "show", "set_lights", "slow_tool"
             };
             CollectionAssert.AreEquivalent(names, tools.Select(tool => tool.Name).ToArray());
@@ -100,6 +100,10 @@ namespace Cozmos.Tests
         [DataRow("take_picture", "{}", "not connected")]
         [DataRow("scan_sides", "{}", "not connected")]
         [DataRow("scan_circle", "{}", "not connected")]
+        [DataRow("find_cube", "{}", "not connected")]
+        [DataRow("pick_up_cube", "{}", "not connected")]
+        [DataRow("put_down_cube", "{}", "not connected")]
+        [DataRow("find_cube", "{\"cube\": \"Toaster\"}", "one of the names")]
         [DataRow("say", "{}", "at least one")]
         [DataRow("set_lights", "{\"front\": \"Purplish\"}", "not a color")]
         public async Task ExplainsErrors(string tool, string arguments, string expected)

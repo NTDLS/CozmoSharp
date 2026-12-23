@@ -36,6 +36,9 @@ Anything with a * is required.
 | `take_picture` | | A photo from his camera with a ruler: degrees to turn on top, and yellow distance lines on the floor. |
 | `scan_sides` | | Photos to the left, ahead and to the right in one picture, with rulers. Then he turns back. |
 | `scan_circle` | | The same in a full circle, with 8 photos. Much slower. |
+| `find_cube` | `cube` (any) | Turns until he recognizes one of his cubes, faces it, and says how far away it is and if his arm can hold it. |
+| `pick_up_cube` | `cube` (any) | Finds a cube, picks it up, and checks that he has it. |
+| `put_down_cube` | | Lowers the cube, and backs away 60 mm. |
 
 ### Moves
 

@@ -6,6 +6,7 @@ using Cozmos.Library;
 using Cozmos.Library.Face;
 using Cozmos.Library.Reactions;
 using Cozmos.Library.Speech;
+using Cozmos.Library.Vision;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using Icon = Cozmos.Library.Face.Icon;  // the MCP package also has something called Icon
@@ -88,6 +89,36 @@ namespace Cozmos.Api.Mcp
         public Task<CallToolResult> ScanCircle(CancellationToken cancel = default)
         {
             return Scan(true, cancel);
+        }
+
+        [McpServerTool(Name = "find_cube")]
+        [Description("The best way to find one of his cubes. He levels his head and turns, up to a full circle, until " +
+            "he recognizes a cube, and then faces it and says how far away it is, " +
+            "and if it lies in a way that his arm can hold. He only recognizes a cube within about " +
+            "300 mm, so if he finds none, drive somewhere else and try again. Further away, look for it with scan_sides.")]
+        public Task<CallToolResult> FindCube(
+            [Description("Which cube to look for. Leave it out for any cube.")] Cube? cube = null,
+            CancellationToken cancel = default)
+        {
+            return Answer(() => _text.Describe(_actions.FindCube(cube, cancel)));
+        }
+
+        [McpServerTool(Name = "pick_up_cube")]
+        [Description("The only good way to pick up a cube. Do not try it with drive and move_arm. He finds the cube " +
+            "like find_cube does, lines up, drives in while he steers by his camera, lifts it, and checks that he " +
+            "has it. This can take a minute. He needs about 200 mm of free, flat floor around the cube.")]
+        public Task<CallToolResult> PickUpCube(
+            [Description("Which cube to pick up. Leave it out for any cube.")] Cube? cube = null,
+            CancellationToken cancel = default)
+        {
+            return Answer(() => _text.Describe(_actions.PickUpCube(cube, cancel)));
+        }
+
+        [McpServerTool(Name = "put_down_cube")]
+        [Description("Lowers the cube that he holds, and then backs away 60 mm. He CANNOT sense an edge behind him.")]
+        public Task<CallToolResult> PutDownCube(CancellationToken cancel = default)
+        {
+            return Answer(() => _text.Describe(_actions.PutDownCube(cancel)));
         }
 
         private Task<CallToolResult> Scan(bool fullCircle, CancellationToken cancel)

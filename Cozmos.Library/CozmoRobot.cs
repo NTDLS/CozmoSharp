@@ -41,6 +41,9 @@ namespace Cozmos.Library
         public const float MaxShowSeconds = 60;
 
         private static readonly TimeSpan PhotoTimeout = TimeSpan.FromSeconds(2);
+
+        /// <summary>Enough for his head to get from one end to the other.</summary>
+        private static readonly TimeSpan HeadTime = TimeSpan.FromSeconds(1);
         private static readonly TimeSpan WatchdogInterval = TimeSpan.FromMilliseconds(50);
         private static readonly IPEndPoint RobotAddress = new IPEndPoint(IPAddress.Parse("172.31.1.1"), 5551);
         private static readonly TimeSpan StartupTimeout = TimeSpan.FromSeconds(5);
@@ -61,6 +64,7 @@ namespace Cozmos.Library
         private Reflexes? _reflexes;
         private Mover? _mover;
         private Scanner? _scanner;
+        private CubeLifter? _lifter;
         private FramePlayer? _framePlayer;
         private Camera? _camera;
         private Timer? _watchdog;
@@ -154,7 +158,10 @@ namespace Cozmos.Library
             _reflexes = new Reflexes(SendWheelSpeeds, () => _clock.Elapsed);
             _mover = new Mover(_reflexes, () => _sensors, Thread.Sleep);
             _camera = new Camera(Send);
-            _scanner = new Scanner(_mover, TakeSteadyPhoto, () => _sensors);
+            _scanner = new Scanner(_mover, TakeSteadyPhoto, () => _sensors, FindCubes);
+            _lifter = new CubeLifter(
+                _scanner, _mover, _reflexes, () => FindCubes(TakePhotoWithDirection()),
+                () => CubeFinder.FindHeld(TakePhoto()), SetHeadAngle, SetArmHeight, Thread.Sleep);
             try
             {
                 if (!_connection.LocalAddress.ToString().StartsWith(CozmoWifi.AddressStart))
@@ -201,6 +208,7 @@ namespace Cozmos.Library
             _reflexes = null;
             _mover = null;
             _scanner = null;
+            _lifter = null;
             _camera = null;
             _sensors = null;
             _headTarget = null;
@@ -254,6 +262,7 @@ namespace Cozmos.Library
         public void Stop()
         {
             _reactionPlayer.Cancel();
+            _lifter?.Cancel();
             _scanner?.Cancel();
             _mover?.Cancel();
             _reflexes?.Stop();
@@ -431,6 +440,56 @@ namespace Cozmos.Library
         public ScanResult ScanCircle()
         {
             return RunAlone(() => GetScanner().ScanCircle());
+        }
+
+        /// <summary>
+        /// Levels his head and turns until he sees a cube, and then faces it. He recognizes it by the
+        /// marker printed on it, so it does not need a battery.
+        /// </summary>
+        /// <param name="cube">Which cube to look for, or null for any.</param>
+        public CubeSearchResult FindCube(Cube? cube)
+        {
+            return RunAlone(() =>
+            {
+                Scanner scanner = GetScanner();
+                SetHeadAngle(0);
+                Thread.Sleep(HeadTime);
+                return scanner.FindCube(cube);
+            });
+        }
+
+        /// <summary>
+        /// Finds a cube, lines up with it, drives in while steering by his camera, and lifts it. If it is
+        /// still standing there, he tries once more.
+        /// </summary>
+        /// <param name="cube">Which cube to pick up, or null for the first one that he sees.</param>
+        public CubeLiftResult PickUpCube(Cube? cube)
+        {
+            return RunAlone(() =>
+            {
+                GetScanner();  // refuses on his charger
+                return GetLifter().PickUp(cube);
+            });
+        }
+
+        /// <summary>Lowers the cube that he holds, and backs away 60 mm, where he cannot sense an edge.</summary>
+        public CubeLiftResult PutDownCube()
+        {
+            return RunAlone(() =>
+            {
+                GetScanner();  // refuses on his charger
+                return GetLifter().PutDown();
+            });
+        }
+
+        private CubeLifter GetLifter()
+        {
+            return _lifter ?? throw new CozmoException("Cozmo is not connected.");
+        }
+
+        private static List<SeenCube> FindCubes(Photo photo)
+        {
+            return CubeFinder.Find(photo.Jpeg, photo.TiltDegrees);
         }
 
         private Scanner GetScanner()

@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace Cozmos.Library.Vision
 {
     /// <summary>Works out where in a photo something appears, from its direction and distance.</summary>
@@ -23,6 +25,28 @@ namespace Cozmos.Library.Vision
         public static float GetColumn(float degreesLeft)
         {
             return Camera.Width / 2f - FocalLength * MathF.Tan(float.DegreesToRadians(degreesLeft));
+        }
+
+        /// <summary>
+        /// The opposite: the direction of a point in a photo, for each millimeter ahead of him. Y is how
+        /// far it is to his left, and Z is how far up, whichever way his head is tilted.
+        /// </summary>
+        public static Vector3 GetDirection(float column, float row, float tiltDegrees)
+        {
+            float right = (column - Camera.Width / 2f) / FocalLength;
+            float down = (row - Camera.Height / 2f) / FocalLength;
+            (float sin, float cos) = MathF.SinCos(float.DegreesToRadians(tiltDegrees + CameraTiltDegrees));
+
+            float ahead = cos + down * sin;
+            float up = sin - down * cos;
+            return new Vector3(1, -right / ahead, up / ahead);
+        }
+
+        /// <summary>The head angle that puts something in the middle of the photo, as far as he can tilt it.</summary>
+        public static float GetHeadAngle(float distanceMm, float heightMm)
+        {
+            float up = float.RadiansToDegrees(MathF.Atan((heightMm - CameraHeightMm) / distanceMm));
+            return Math.Clamp(up - CameraTiltDegrees, CozmoRobot.MinHeadDegrees, CozmoRobot.MaxHeadDegrees);
         }
 
         /// <summary>

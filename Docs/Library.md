@@ -109,6 +109,21 @@ Pictures and text stay for up to 60 seconds, to protect his screen.
 | `ScanSides()` | Takes photos ahead, left and right, and turns back. Returns a `ScanResult`. |
 | `ScanCircle()` | The same in a full circle, with 8 photos. |
 | `ScanResult.DrawSheet()` | All photos in one JPEG file, with a ruler on each. `PhotoSheet.Draw` does the same for any photos. |
+| `FindCube(cube)` | Turns until he sees that cube, or any if null, and faces it. Returns a `CubeSearchResult`. |
+| `PickUpCube(cube)` | Finds a cube, lines up, drives in while steering by his camera, lifts it, and checks that he has it. Returns a `CubeLiftResult`. |
+| `PutDownCube()` | Lowers the cube, and backs away 60 mm. |
+| `CubeFinder.Find(jpeg, tilt)` | The cubes in any photo, with direction and distance. |
+
+He recognizes a cube by the symbol printed on it, so its battery can be empty. The symbols are
+drawn as text in `CubeMarkers.cs`. In made-up test photos this works up to about 300 mm away, or
+less if the cube is turned away from him.
+With the real cubes he found all three, up to about 180 mm away. Further has not been tried.
+
+`SeenCube.CanBePickedUp` is true if the bar on the side that he sees is at the bottom or top. If the
+cube lies on its side, there is nothing for his arm to hold, no matter where he comes from.
+
+The numbers that decide how he picks up a cube are at the top of `CubeLifter.cs`. He only says
+that he has it after he has seen it in his arm (`CubeFinder.FindHeld`).
 
 The brightness adjusts by itself, but in a dark room the pictures are black.
 
@@ -120,6 +135,7 @@ The brightness adjusts by itself, but in a dark room the pictures are black.
 | `Reaction` | Nod, Greet, Laugh, Think, Sigh, Sneeze, FallAsleep, WakeUp |
 | `Reaction`, with wheels | ShakeHead, HappyWiggle, Celebrate, Startled, Tantrum, LookAround, Sneak, Dizzy |
 | `Chirp` | Greeting, Yes, No, Happy, Excited, Sad, Angry, Surprised, Curious, Thinking, Sleepy, Alert, Sneeze |
+| `Cube` | Paperclip, Lamp, DeliSlicer |
 | `Icon` | Heart, Star, Smile, Question, Exclamation, Check, Cross, Music, Sleep, Thinking, Sun, LowBattery, Wifi |
 | `LightEffect` | Steady, Blink, Pulse |
 

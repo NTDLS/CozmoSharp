@@ -10,19 +10,29 @@ namespace Cozmos.Library.Vision
         /// <summary>His camera sees about 56 degrees, so photos this far apart overlap a little.</summary>
         private const float StepDegrees = 45;
 
+        /// <summary>He faces a cube when it is no further to the side than this.</summary>
+        private const float FacingDegrees = 3;
+
+        /// <summary>His tracks slip, so one turn may not be enough to face a cube.</summary>
+        private const int MaxFacingTurns = 4;
+
         private readonly Mover _mover;
         private readonly Func<Photo> _takePhoto;
         private readonly Func<SensorState?> _getSensors;
+        private readonly Func<Photo, List<SeenCube>> _findCubes;
         private volatile int _cancelCount;
 
         /// <param name="mover">Turns him.</param>
         /// <param name="takePhoto">Takes a photo once he stands still.</param>
         /// <param name="getSensors">Returns the latest sensor readings.</param>
-        public Scanner(Mover mover, Func<Photo> takePhoto, Func<SensorState?> getSensors)
+        /// <param name="findCubes">Returns the cubes in a photo, nearest first.</param>
+        public Scanner(
+            Mover mover, Func<Photo> takePhoto, Func<SensorState?> getSensors, Func<Photo, List<SeenCube>> findCubes)
         {
             _mover = mover;
             _takePhoto = takePhoto;
             _getSensors = getSensors;
+            _findCubes = findCubes;
         }
 
         /// <summary>Looks ahead, left and right.</summary>
@@ -44,6 +54,64 @@ namespace Cozmos.Library.Vision
             return Scan(angles, -360);
         }
 
+        /// <summary>
+        /// Looks ahead, to both sides and then behind him, until he sees a cube. Then he turns to face it.
+        /// If there is none, he ends up facing the way he did before.
+        /// </summary>
+        /// <param name="cube">Which cube to look for, or null for any.</param>
+        public CubeSearchResult FindCube(Cube? cube)
+        {
+            int cancelCount = _cancelCount;
+            SeenCube? seen = null;
+            bool IsInPhoto(Photo photo)
+            {
+                seen = _findCubes(photo).FirstOrDefault(other => cube == null || other.Cube == cube);
+                return seen != null;
+            }
+
+            // From the right side he goes on turning right, until he has looked everywhere.
+            float[] angles = { 0, 45, -45, -90, -135, -180, -225, -270 };
+            ScanResult look = Scan(angles, -360, IsInPhoto);
+            string name = cube?.ToString() ?? "a cube";
+            if (seen == null)
+            {
+                return new CubeSearchResult(null, look.IsComplete
+                    ? $"Looked all around, but did not see {name}. He faces the way he did before"
+                    : $"Did not see {name} before he had to stop. {look.Message}");
+            }
+
+            name = seen.Cube.ToString();
+            cube = seen.Cube;  // so that he does not swap it for another one while he turns
+            for (int i = 0; i < MaxFacingTurns && Math.Abs(seen.DegreesLeft) > FacingDegrees; i++)
+            {
+                if (_cancelCount != cancelCount)
+                {
+                    return new CubeSearchResult(null, $"Saw {name}, but he was told to stop");
+                }
+                MoveResult turn = _mover.Turn(seen.DegreesLeft);
+                if (!turn.IsComplete)
+                {
+                    return new CubeSearchResult(null, $"Saw {name}, but could not turn to it. {turn.Message}");
+                }
+                if (!IsInPhoto(_takePhoto()))
+                {
+                    return new CubeSearchResult(null, $"Saw {name}, but lost sight of it when he turned to it");
+                }
+            }
+            return new CubeSearchResult(seen, DescribePosition(seen));
+        }
+
+        private static string DescribePosition(SeenCube seen)
+        {
+            string direction = Math.Abs(seen.DegreesLeft) <= FacingDegrees
+                ? "straight ahead"
+                : $"{Math.Abs(seen.DegreesLeft):F0} degrees to his {(seen.DegreesLeft > 0 ? "left" : "right")}";
+            string grip = seen.CanBePickedUp
+                ? "The bar on it is at the bottom or top, so his arm can hold it"
+                : "It lies on its side, so his arm cannot hold it from anywhere until somebody sets it upright";
+            return $"Found {seen.Cube}. It is {direction}, about {seen.DistanceMm:F0} mm from his camera. {grip}";
+        }
+
         /// <summary>Ends the scan. The current turn has to be ended with Mover.Cancel.</summary>
         public void Cancel()
         {
@@ -52,7 +120,8 @@ namespace Cozmos.Library.Vision
 
         /// <param name="angles">Where to take photos, measured from where he faces now.</param>
         /// <param name="lastAngle">Where to end up.</param>
-        private ScanResult Scan(float[] angles, float lastAngle)
+        /// <param name="isEnough">Looks at each photo, and returns true to stop right there.</param>
+        private ScanResult Scan(float[] angles, float lastAngle, Func<Photo, bool>? isEnough = null)
         {
             int cancelCount = _cancelCount;
             List<Photo> photos = new List<Photo>();
@@ -83,6 +152,10 @@ namespace Cozmos.Library.Vision
                 if (photos.Count < angles.Length)
                 {
                     photos.Add(_takePhoto());
+                    if (isEnough != null && isEnough(photos[^1]))
+                    {
+                        return new ScanResult(true, "Found it", photos, GetHeading());
+                    }
                 }
             }
 

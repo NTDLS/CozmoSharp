@@ -68,6 +68,9 @@ The last 500 events are kept until the API stops.
 | `POST /turn` | `{ "degrees": 90 }` | -360 to 360. Positive is left. |
 | `POST /scan/sides` | | Photos to the left, ahead and to the right, as one JPEG file with rulers. Then he turns back. |
 | `POST /scan/circle` | | The same in a full circle, with 8 photos. Much slower. |
+| `POST /find-cube` | `{ "cube": "Lamp" }`, or `{}` for any | Turns until he recognizes a cube, and faces it. The message says how far away it is. |
+| `POST /pick-up-cube` | `{ "cube": "Lamp" }`, or `{}` for any | Finds a cube, picks it up, and checks that he has it. |
+| `POST /put-down-cube` | nothing | Lowers the cube, and backs away 60 mm. |
 | `POST /head` | `{ "degrees": 20 }` | -25 to 44.5 |
 | `POST /arm` | `{ "heightMm": 60 }` | 32 (down) to 92 (up) |
 | `POST /react` | `{ "reaction": "Greet" }` | See the lists in [Library.md](Library.md). |
