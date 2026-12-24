@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Cozmos.Agent;
 using Cozmos.Agent.Model;
 using Cozmos.Agent.Storage;
@@ -163,10 +164,21 @@ namespace Cozmos.Chat
             }
         }
 
-        private void NewButton_Click(object? sender, EventArgs e)
+        /// <summary>Opens the chat that is right-clicked, so that the menu is about that one.</summary>
+        private void SessionList_MouseDown(object? sender, MouseEventArgs e)
         {
-            OpenSession(null);
+            int index = sessionList.IndexFromPoint(e.Location);
+            if (e.Button == MouseButtons.Right && index >= 0)
+            {
+                sessionList.SelectedIndex = index;
+            }
         }
+
+        private void SessionMenu_Opening(object? sender, CancelEventArgs e)
+        {
+            e.Cancel = _conversation == null;  // a new chat has nothing to rename or delete yet
+        }
+
 
         /// <summary>Opens a session, or starts a new one that is saved with its first message.</summary>
         private void OpenSession(Session? session)
@@ -182,8 +194,6 @@ namespace Cozmos.Chat
             }
             _isFillingLists = false;
 
-            renameButton.Enabled = session != null;
-            deleteButton.Enabled = session != null;
             ShowTokenCount();
             messageTextBox.Focus();
         }
@@ -197,7 +207,7 @@ namespace Cozmos.Chat
             return conversation;
         }
 
-        private void RenameButton_Click(object? sender, EventArgs e)
+        private void RenameToolStripMenuItem_Click(object? sender, EventArgs e)
         {
             using RenameForm form = new RenameForm(_conversation!.Session.Title);
             if (form.ShowDialog(this) == DialogResult.OK)
@@ -208,7 +218,7 @@ namespace Cozmos.Chat
             }
         }
 
-        private void DeleteButton_Click(object? sender, EventArgs e)
+        private void DeleteToolStripMenuItem_Click(object? sender, EventArgs e)
         {
             Session session = _conversation!.Session;
             DialogResult answer = MessageBox.Show(this, $"Delete \"{session.Title}\"? This can't be undone.",
@@ -248,28 +258,6 @@ namespace Cozmos.Chat
             {
                 _conversation.Session.PersonalityId = (int)personalityList.SelectedValue!;
                 _database.SaveSession(_conversation.Session);
-            }
-        }
-
-        private void PersonalitiesButton_Click(object? sender, EventArgs e)
-        {
-            using PersonalitiesForm form = new PersonalitiesForm(_database);
-            form.ShowDialog(this);
-
-            // The personality of the open session may have been deleted, so read everything again.
-            ShowPersonalities();
-            ShowSessions();
-            OpenSession(sessionList.SelectedItem as Session);
-        }
-
-        private void SettingsButton_Click(object? sender, EventArgs e)
-        {
-            using SettingsForm form = new SettingsForm(_database.GetModelSettings(), _database.GetUtilityPrompts());
-            if (form.ShowDialog(this) == DialogResult.OK)
-            {
-                form.Prompts.ForEach(_database.SaveUtilityPrompt);
-                _database.SaveModelSettings(form.Settings);
-                ShowTokenCount();
             }
         }
 
@@ -403,8 +391,6 @@ namespace Cozmos.Chat
             }
 
             ShowSessions();
-            renameButton.Enabled = _conversation != null;
-            deleteButton.Enabled = _conversation != null;
             ShowTokenCount();
             messageTextBox.Focus();
         }
@@ -446,10 +432,8 @@ namespace Cozmos.Chat
         /// <summary>While Cozmo is busy, you can still stop him, write to him, and connect him.</summary>
         private void SetControlsEnabled(bool enabled)
         {
-            newButton.Enabled = enabled;
+            toolStripButtonNewChat.Enabled = enabled;
             sessionList.Enabled = enabled;
-            renameButton.Enabled = enabled && _conversation != null;
-            deleteButton.Enabled = enabled && _conversation != null;
             agentCheckBox.Enabled = enabled;
             messageTextBox.PlaceholderText = enabled ? "Say something to Cozmo" : "Press Enter to tell him something while he is busy";
             sendButton.Text = enabled ? "Send" : "STOP";
@@ -470,34 +454,6 @@ namespace Cozmos.Chat
             return line.Length <= MaxTitleLength ? line : line[..MaxTitleLength] + "...";
         }
 
-        private async void connectToolStripMenuItem_Click(object sender, EventArgs e)
-        {
-            // Both can take a few seconds, so they run in the background to keep the window alive.
-            connectToolStripMenuItem.Enabled = false;
-            disconnectToolStripMenuItem.Enabled = false;
-
-            robotLabel.Text = "Connecting...";
-            try
-            {
-                await Task.Run(_robot.Connect);
-                robotTimer.Start();
-
-                disconnectToolStripMenuItem.Enabled = true;
-            }
-            catch (CozmoException exception)
-            {
-                ShowDisconnected();
-                toolStripStatusLabel.Text = exception.Message;
-            }
-
-        }
-
-        private async void disconnectToolStripMenuItem_Click(object sender, EventArgs e)
-        {
-            robotTimer.Stop();
-            await Task.Run(_robot.Disconnect);
-            ShowDisconnected();
-        }
 
         private void ShowDisconnected()
         {
@@ -505,8 +461,8 @@ namespace Cozmos.Chat
             cameraPicture.Image = null;
             _shownJpeg = null;
 
-            connectToolStripMenuItem.Enabled = true;
-            disconnectToolStripMenuItem.Enabled = false;
+            toolStripButtonConnect.Enabled = true;
+            toolStripButtonDisconnect.Enabled = false;
         }
 
         private async void exitToolStripMenuItem_Click(object sender, EventArgs e)
@@ -515,6 +471,61 @@ namespace Cozmos.Chat
             await Task.Run(_robot.Disconnect);
             ShowDisconnected();
             this.Close();
+        }
+
+        private async void toolStripButtonConnect_Click(object sender, EventArgs e)
+        {
+            // Both can take a few seconds, so they run in the background to keep the window alive.
+            toolStripButtonConnect.Enabled = false;
+            toolStripButtonDisconnect.Enabled = false;
+
+            robotLabel.Text = "Connecting...";
+            try
+            {
+                await Task.Run(_robot.Connect);
+                robotTimer.Start();
+
+                toolStripButtonDisconnect.Enabled = true;
+            }
+            catch (CozmoException exception)
+            {
+                ShowDisconnected();
+                toolStripStatusLabel.Text = exception.Message;
+            }
+        }
+
+        private async void toolStripButtonDisconnect_Click(object sender, EventArgs e)
+        {
+            robotTimer.Stop();
+            await Task.Run(_robot.Disconnect);
+            ShowDisconnected();
+        }
+
+        private void toolStripButtonNewChat_Click(object sender, EventArgs e)
+        {
+            OpenSession(null);
+        }
+
+        private void toolStripButtonSettings_Click(object sender, EventArgs e)
+        {
+            using SettingsForm form = new SettingsForm(_database.GetModelSettings(), _database.GetUtilityPrompts());
+            if (form.ShowDialog(this) == DialogResult.OK)
+            {
+                form.Prompts.ForEach(_database.SaveUtilityPrompt);
+                _database.SaveModelSettings(form.Settings);
+                ShowTokenCount();
+            }
+        }
+
+        private void toolStripButtonPersonalities_Click(object sender, EventArgs e)
+        {
+            using PersonalitiesForm form = new PersonalitiesForm(_database);
+            form.ShowDialog(this);
+
+            // The personality of the open session may have been deleted, so read everything again.
+            ShowPersonalities();
+            ShowSessions();
+            OpenSession(sessionList.SelectedItem as Session);
         }
     }
 }
