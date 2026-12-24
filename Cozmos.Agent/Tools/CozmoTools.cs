@@ -265,6 +265,21 @@ namespace Cozmos.Agent.Tools
             });
         }
 
+        // ---------------------------------------------------------------- Emergency
+
+        [Description("Your way out of an emergency. Stops all your motors at once and ends what you are doing, also in " +
+            "agent mode, until the user writes to you again. Use it if going on is dangerous for you or somebody else, " +
+            "or if something is broken that you cannot fix, such as tools that keep failing with unexpected errors. " +
+            "Do NOT use it because a task is done, boring or difficult, because you were picked up, or because your " +
+            "battery is low. If somebody in the room should know, use say first.")]
+        public Task<ToolResult> EmergencyStop(
+            [Description("What happened, what you tried, and what the user should do. The user sees this.")] string reason)
+        {
+            // Not with Run, because this also has to work without his body.
+            _robot.Stop();
+            return Task.FromResult(new ToolResult($"You stopped everything.\n{DescribeStatus()}") { EmergencyReason = reason });
+        }
+
         // ---------------------------------------------------------------- Running them
 
         /// <summary>

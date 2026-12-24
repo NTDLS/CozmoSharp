@@ -36,7 +36,8 @@ namespace Cozmos.Agent.Tools
 
         /// <summary>
         /// Uses a tool. A mistake by the model or a refusal by Cozmo is also a result, because the model
-        /// can learn from it. Only a stop by the user throws an exception.
+        /// can learn from it. So is a bug, because the model may know another way, or can use emergency_stop.
+        /// Only a stop by the user throws an exception.
         /// </summary>
         public async Task<ToolResult> RunAsync(ToolCall call, CancellationToken cancel)
         {
@@ -66,6 +67,10 @@ namespace Cozmos.Agent.Tools
             catch (Exception exception) when (exception is CozmoException || exception is ArgumentException)
             {
                 return Error(exception.Message);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                return Error($"Something unexpected went wrong in {call.Name}: {exception.GetType().Name}, {exception.Message}");
             }
         }
 

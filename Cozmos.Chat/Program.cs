@@ -1,4 +1,5 @@
 using Cozmos.Agent.Storage;
+using NTDLS.WinFormsHelpers;
 
 namespace Cozmos.Chat
 {
@@ -8,6 +9,8 @@ namespace Cozmos.Chat
         [STAThread]
         private static void Main(string[] args)
         {
+            Theming.InitializeApplication();
+
             string folder = args.Length > 0 ? args[0] : Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Cozmos.Chat");
 

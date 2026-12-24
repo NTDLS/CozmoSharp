@@ -13,5 +13,8 @@ namespace Cozmos.Agent.Tools
 
         /// <summary>A JPEG file, if there is something to see.</summary>
         public byte[]? Photo { get; }
+
+        /// <summary>He gave up in an emergency, and this is why. The model isn't asked again until the user writes.</summary>
+        public string? EmergencyReason { get; init; }
     }
 }

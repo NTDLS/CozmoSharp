@@ -1,4 +1,5 @@
 using Cozmos.Agent.Storage;
+using NTDLS.WinFormsHelpers;
 
 namespace Cozmos.Chat
 {
@@ -12,6 +13,8 @@ namespace Cozmos.Chat
         public PersonalitiesForm(CozmoDatabase database)
         {
             InitializeComponent();
+            Theming.InitializeForm(this);
+
             _database = database;
             ShowPersonalities(null);
         }

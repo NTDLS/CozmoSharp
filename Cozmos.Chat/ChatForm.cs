@@ -3,6 +3,7 @@ using Cozmos.Agent.Model;
 using Cozmos.Agent.Storage;
 using Cozmos.Agent.Tools;
 using Cozmos.Library;
+using NTDLS.WinFormsHelpers;
 
 namespace Cozmos.Chat
 {
@@ -37,6 +38,9 @@ namespace Cozmos.Chat
         public ChatForm(CozmoDatabase database, string webViewFolder)
         {
             InitializeComponent();
+
+            Theming.InitializeForm(this);
+
             _database = database;
             _webViewFolder = webViewFolder;
             _page = new ChatPage(webView);

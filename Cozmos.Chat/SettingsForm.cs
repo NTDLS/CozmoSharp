@@ -1,5 +1,6 @@
 using Cozmos.Agent.Model;
 using Cozmos.Agent.Storage;
+using NTDLS.WinFormsHelpers;
 
 namespace Cozmos.Chat
 {
@@ -11,6 +12,8 @@ namespace Cozmos.Chat
         public SettingsForm(ModelSettings settings, List<UtilityPrompt> prompts)
         {
             InitializeComponent();
+            Theming.InitializeForm(this);
+
             Prompts = prompts;
             serverTextBox.Text = settings.ServerUrl;
             keyTextBox.Text = settings.ApiKey;

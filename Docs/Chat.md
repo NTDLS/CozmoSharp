@@ -35,6 +35,10 @@ Check **Agent mode**, type a task, and press Enter. He works on it until you pre
 - **If the server is gone** for a moment, he tries again for about 8 minutes. If it doesn't work right from the
   start, or the server refuses the request itself, he stops and you see why.
 - **If he gets stuck:** exactly the same step more than 5 times in a row is refused, except for waiting.
+- **In an emergency** he can end it himself with the tool `emergency_stop`: if going on is dangerous, or something is
+  broken that he can't fix. All motors stop, and `EMERGENCY STOP` with his reason is shown at the bottom of the
+  window. He does nothing more until you write to him again. This also works without agent mode.
+- **Unexpected errors** in a tool don't end his work. He reads what went wrong, and decides what to do.
 - **The PC stays awake** while he is busy, but the screen can turn off.
 - **He can't find his charger yet.** With a low battery he should stop driving, say it, and wait for you.
 

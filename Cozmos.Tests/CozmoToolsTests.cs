@@ -29,7 +29,7 @@ namespace Cozmos.Tests
             {
                 "get_status", "take_picture", "scan_sides", "scan_circle", "wait_for_event", "find_cube", "pick_up_cube", "put_down_cube",
                 "drive", "turn", "move_head", "move_arm", "react", "set_emotion", "say", "play_chirp", "show_text",
-                "show_icon", "set_lights"
+                "show_icon", "set_lights", "emergency_stop"
             };
             CollectionAssert.AreEquivalent(names, GetTools().Select(tool => tool.GetProperty("name").GetString()).ToArray());
             Assert.IsTrue(GetTools().All(tool => tool.GetProperty("description").GetString() != ""));
@@ -64,6 +64,7 @@ namespace Cozmos.Tests
         [DataRow("say", """{"text": ""}""", "between 1 and 500")]
         [DataRow("set_lights", """{"color": "Purplish"}""", "not a color")]
         [DataRow("wait_for_event", """{"seconds": 900}""", "between 1 and 600")]
+        [DataRow("emergency_stop", "{}", "reason")]
         [DataRow("fly", "{}", "no tool called fly")]
         public async Task ExplainsWhatIsWrong(string name, string arguments, string expected)
         {
@@ -86,6 +87,15 @@ namespace Cozmos.Tests
             ToolCall call = new ToolCall { Name = "wait_for_event", Arguments = """{"seconds": 1}""" };
             ToolResult result = await _tools.RunAsync(call, TestContext.CancellationToken);
             Assert.StartsWith(expected, result.Text);
+        }
+
+        [TestMethod]
+        public async Task CanStopInAnEmergencyEvenWithoutABody()
+        {
+            ToolCall call = new ToolCall { Name = "emergency_stop", Arguments = """{"reason": "I smell smoke."}""" };
+            ToolResult result = await _tools.RunAsync(call, TestContext.CancellationToken);
+            Assert.AreEqual("I smell smoke.", result.EmergencyReason);
+            Assert.StartsWith("You stopped everything.", result.Text);
         }
 
         [TestMethod]

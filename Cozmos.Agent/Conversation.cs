@@ -39,6 +39,7 @@ namespace Cozmos.Agent
         private bool _isAgent;
         private string _lastCall = "";
         private int _repeats;
+        private string? _emergencyReason;
 
         public Conversation(CozmoDatabase database, Session session, ToolBox tools, Inbox inbox)
         {
@@ -68,13 +69,15 @@ namespace Cozmos.Agent
 
         /// <summary>
         /// Sends a message, and returns when the model has answered it. In agent mode he never returns by himself,
-        /// but works on the message until he is stopped. If it fails or is stopped, whatever was written or done so
-        /// far is kept. If there is nothing to keep, the user's message is taken back too, to send it again.
+        /// but works on the message until he is stopped, or stops himself in an emergency. If it fails or is stopped,
+        /// whatever was written or done so far is kept. If there is nothing to keep, the user's message is taken
+        /// back too, to send it again.
         /// </summary>
         public async Task SendAsync(string text, bool isAgent, ModelServer server, CancellationToken cancellationToken)
         {
             _isAgent = isAgent;
             _lastCall = "";
+            _emergencyReason = null;
             await CompactIfNeededAsync(server, cancellationToken);  // in case that failed last time
 
             ChatMessage question = AddMessage(ChatMessage.User, text);
@@ -107,6 +110,10 @@ namespace Cozmos.Agent
             {
                 ChatMessage reply = await AskAsync(server, cancellationToken);
                 await UseToolsAsync(reply.ToolCalls, cancellationToken);
+                if (_emergencyReason != null)
+                {
+                    return;
+                }
                 if (!ReadInbox() && reply.ToolCalls.Count == 0)
                 {
                     await CompactIfNeededAsync(server, cancellationToken);
@@ -116,12 +123,12 @@ namespace Cozmos.Agent
             throw new ModelException($"He did {MaxRounds} things in a row, so he was stopped. Tell him to go on if you like.");
         }
 
-        /// <summary>Agent mode: goes on until the user stops it, or until the server is gone for too long.</summary>
+        /// <summary>Agent mode: goes on until the user stops it, an emergency, or until the server is gone for too long.</summary>
         private async Task WorkAsync(ChatMessage question, ModelServer server, CancellationToken cancellationToken)
         {
             int failures = 0;
             int repliesWithoutTools = 0;
-            while (true)
+            while (_emergencyReason == null)
             {
                 ReadInbox();
                 if (_messages[^1].Role == ChatMessage.Assistant)
@@ -302,6 +309,11 @@ namespace Cozmos.Agent
                 message.Photo = result.Photo;
                 Save(message);
                 MessageFinished?.Invoke(message);
+                _emergencyReason ??= result.EmergencyReason;
+            }
+            if (_emergencyReason != null)
+            {
+                StatusChanged?.Invoke($"EMERGENCY STOP: {_emergencyReason}");
             }
             cancellationToken.ThrowIfCancellationRequested();
         }
@@ -311,6 +323,10 @@ namespace Cozmos.Agent
             if (cancellationToken.IsCancellationRequested)
             {
                 return new ToolResult("Not done, because the user stopped you.");
+            }
+            if (_emergencyReason != null)
+            {
+                return new ToolResult("Not done, because of your emergency stop.");
             }
             if (IsRepeatedTooOften(call))
             {

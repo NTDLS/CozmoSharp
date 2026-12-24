@@ -373,6 +373,33 @@ namespace Cozmos.Tests
             Assert.AreEqual("305", messages[^1].Text);
         }
 
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task EndsInAnEmergency(bool isAgent)
+        {
+            await using PretendModelServer pretend = await PretendModelServer.StartAsync();
+            pretend.AnswerWith(PretendModelServer.Tool("break_down"));
+            pretend.AnswerWith(PretendModelServer.Tool("give_up", """{"reason": "My arm is broken."}"""),
+                PretendModelServer.Tool("take_photo", "{}", 1));
+            pretend.AnswerWith(PretendModelServer.Text("I am back."));
+            Conversation conversation = AddConversation();
+            string status = "";
+            conversation.MessageStarted += message => status = "";  // like the window does
+            conversation.StatusChanged += text => status = text;
+
+            using ModelServer server = Connect(pretend);
+            await conversation.SendAsync("Guard the desk", isAgent, server, TestContext.CancellationToken);
+            Assert.HasCount(2, pretend.Requests);
+            Assert.AreEqual("EMERGENCY STOP: My arm is broken.", status);
+            Assert.Contains("InvalidOperationException, Out of oil", conversation.Messages[2].Text);
+            Assert.AreEqual("Not done, because of your emergency stop.", conversation.Messages[^1].Text);
+
+            // The next message starts normally again.
+            await SendAsync(conversation, "Fixed it", pretend);
+            Assert.AreEqual("I am back.", conversation.Messages[^1].Text);
+        }
+
         /// <summary>Works in agent mode until the model uses the tool "wait", and then stops it.</summary>
         private async Task WorkUntilWaitingAsync(Conversation conversation, PretendModelServer pretend)
         {
@@ -572,6 +599,16 @@ namespace Cozmos.Tests
             public Task<ToolResult> Add(int a, int b)
             {
                 return Task.FromResult(new ToolResult($"{a + b}"));
+            }
+
+            public Task<ToolResult> BreakDown()
+            {
+                throw new InvalidOperationException("Out of oil");
+            }
+
+            public Task<ToolResult> GiveUp(string reason)
+            {
+                return Task.FromResult(new ToolResult("Stopped.") { EmergencyReason = reason });
             }
 
             public async Task<ToolResult> Wait(CancellationToken cancel)

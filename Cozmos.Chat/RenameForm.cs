@@ -1,3 +1,5 @@
+using NTDLS.WinFormsHelpers;
+
 namespace Cozmos.Chat
 {
     /// <summary>Asks for a new name.</summary>
@@ -6,6 +8,8 @@ namespace Cozmos.Chat
         public RenameForm(string name)
         {
             InitializeComponent();
+            Theming.InitializeForm(this);
+
             nameTextBox.Text = name;
         }
 
