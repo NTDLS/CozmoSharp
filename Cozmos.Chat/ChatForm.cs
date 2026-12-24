@@ -496,9 +496,9 @@ namespace Cozmos.Chat
 
         private void ShowTokenCount()
         {
-            int count = _conversation?.Session.TokenCount ?? 0;
+            var count = (_conversation?.Session.TokenCount ?? 0) / 1000.0;
             string model = _database.GetModelSettings().ModelName;
-            statusLabel.Text = count == 0 ? model : $"{model}, {count:N0} tokens used";
+            statusLabel.Text = count == 0 ? model : $"{model}, {count:N2}K tk";
         }
 
         private static string MakeTitle(string text)

@@ -87,7 +87,7 @@ namespace Cozmos.Chat
             {
                 action,
                 role = message.Role,
-                title = isTool ? message.ToolText : thoughtsTitle,
+                title = isTool ? $"🪄{message.ToolText}" : $"💡{thoughtsTitle}",
                 details = isTool ? message.Text : message.Thinking,
                 html = isTool ? "" : ToHtml(message),
                 photo = message.Photo == null ? "" : "data:image/jpeg;base64," + Convert.ToBase64String(message.Photo),

@@ -300,7 +300,7 @@ namespace Cozmos.Agent
                 ChatMessage message = new ChatMessage
                 {
                     SessionId = Session.Id, Role = ChatMessage.Tool, ToolCallId = call.Id,
-                    ToolText = $"{call.Name} {call.Arguments}"
+                    ToolText = $"{call.Name} {(string.Equals(call.Arguments, "{}") ? "" : call.Arguments)}"
                 };
                 MessageStarted?.Invoke(message);
 
