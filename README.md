@@ -9,8 +9,6 @@ There are two programs:
 | **Cozmos.Cockpit** | **You** are in control. Drive him around, and try everything he can do. |
 | **Cozmos.Chat** | **He** gets a mind of his own. Talk with him by typing, or give him a job and let him get on with it. |
 
-![The ten moods he can show with his eyes](Pictures/emotions.png)
-
 ## What Cozmo can do
 
 - **Move:** drive, turn, and move his head and arm.
