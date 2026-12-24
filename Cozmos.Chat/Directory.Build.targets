@@ -1,5 +1,7 @@
 <Project>
 
+  <Import Project="..\Directory.Build.targets" />
+
   <!--
     WebView2 also adds its part for WPF, which this program doesn't use and which only causes warnings.
     This has to be in this file, because it is read after the packages have added their references.

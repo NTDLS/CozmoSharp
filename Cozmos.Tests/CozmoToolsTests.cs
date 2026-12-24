@@ -27,7 +27,7 @@ namespace Cozmos.Tests
         {
             string[] names =
             {
-                "get_status", "take_picture", "scan_sides", "scan_circle", "wait_for_event", "find_cube", "pick_up_cube", "put_down_cube",
+                "get_status", "take_picture", "scan_sides", "scan_circle", "wait_for_event", "find_visitor", "find_cube", "pick_up_cube", "put_down_cube",
                 "drive", "turn", "move_head", "move_arm", "react", "set_emotion", "say", "play_chirp", "show_text",
                 "show_icon", "set_lights", "emergency_stop"
             };
@@ -60,6 +60,8 @@ namespace Cozmos.Tests
         [DataRow("find_cube", """{"cube": "Toaster"}""", "one of the names")]
         [DataRow("find_cube", """{"cube": "Lamp"}""", "not connected")]
         [DataRow("pick_up_cube", "{}", "not connected")]
+        [DataRow("find_visitor", """{"visitor": "Cat"}""", "not connected")]
+        [DataRow("find_visitor", """{"visitor": "Horse"}""", "one of the names")]
         [DataRow("take_picture", "{}", "not connected")]
         [DataRow("say", """{"text": ""}""", "between 1 and 500")]
         [DataRow("set_lights", """{"color": "Purplish"}""", "not a color")]

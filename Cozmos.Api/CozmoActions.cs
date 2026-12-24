@@ -22,6 +22,7 @@ namespace Cozmos.Api
         public const float MaxDistanceMm = 500;
         public const float MaxTurnDegrees = 360;
         public const int MaxSpeechLength = 500;
+        public const float MaxWaitSeconds = 600;
 
         /// <summary>His head and arm never stop exactly where they were told to. In degrees and millimeters.</summary>
         private const float CloseEnough = 4;
@@ -109,6 +110,29 @@ namespace Cozmos.Api
             {
                 CubeLiftResult result = _robot.PutDownCube();
                 return (result.IsComplete, result.Message);
+            });
+        }
+
+        /// <summary>Turns until he sees a person, cat or dog, and faces them.</summary>
+        /// <param name="visitor">Who to look for, or null for anybody.</param>
+        /// <param name="cancel">Cancelled when the caller no longer waits.</param>
+        public Task<Job> FindVisitor(Visitor? visitor, CancellationToken cancel)
+        {
+            return Run($"Find {visitor?.ToString() ?? "a visitor"}", true, false, cancel, () =>
+            {
+                VisitorSearchResult result = _robot.FindVisitor(visitor);
+                return (result.Visitor != null, result.Message);
+            });
+        }
+
+        /// <summary>Sits still until a person, cat or dog comes into view.</summary>
+        public Task<Job> WaitForVisitor(float seconds, bool greet, bool inBackground, CancellationToken cancel)
+        {
+            CheckRange("The time in seconds", seconds, 1, MaxWaitSeconds);
+            return Run("Wait for a visitor", true, inBackground, cancel, () =>
+            {
+                VisitorSearchResult result = _robot.WaitForVisitor(TimeSpan.FromSeconds(seconds), greet);
+                return (result.Visitor != null, result.Message);
             });
         }
 

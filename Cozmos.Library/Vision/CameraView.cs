@@ -45,7 +45,14 @@ namespace Cozmos.Library.Vision
         /// <summary>The head angle that puts something in the middle of the photo, as far as he can tilt it.</summary>
         public static float GetHeadAngle(float distanceMm, float heightMm)
         {
-            float up = float.RadiansToDegrees(MathF.Atan((heightMm - CameraHeightMm) / distanceMm));
+            return GetHeadAngle(new Vector3(1, 0, (heightMm - CameraHeightMm) / distanceMm));
+        }
+
+        /// <summary>The same for a direction from GetDirection.</summary>
+        public static float GetHeadAngle(Vector3 direction)
+        {
+            float ahead = MathF.Sqrt(direction.X * direction.X + direction.Y * direction.Y);
+            float up = float.RadiansToDegrees(MathF.Atan2(direction.Z, ahead));
             return Math.Clamp(up - CameraTiltDegrees, CozmoRobot.MinHeadDegrees, CozmoRobot.MaxHeadDegrees);
         }
 

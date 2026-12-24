@@ -1,0 +1,14 @@
+<Project>
+
+  <!--
+    Some packages, such as OnnxRuntime, bring files for phones, Linux and Mac. They would add 250 MB to the
+    bin folder of each program, and this only runs on Windows.
+  -->
+  <Target Name="KeepOnlyWindowsFiles" AfterTargets="ResolvePackageAssets">
+    <ItemGroup>
+      <RuntimeTargetsCopyLocalItems Remove="@(RuntimeTargetsCopyLocalItems)"
+        Condition="!$([System.String]::Copy('%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier)').StartsWith('win'))" />
+    </ItemGroup>
+  </Target>
+
+</Project>

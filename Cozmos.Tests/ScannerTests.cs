@@ -23,12 +23,13 @@ namespace Cozmos.Tests
 
         /// <summary>Where the pretend cube is, as a heading. Null if there is none.</summary>
         private float? _cubeHeading;
+        private float? _catHeading;
 
         public ScannerTests()
         {
             _reflexes = new Reflexes((left, right) => _wheels = (left, right), () => _now);
             _mover = new Mover(_reflexes, () => _sensors, Wait);
-            _scanner = new Scanner(_mover, TakePhoto, () => _sensors, FindCubes);
+            _scanner = new Scanner(_mover, TakePhoto, () => _sensors, FindCubes, FindVisitors);
             for (int i = 0; i < 20; i++)
             {
                 Wait(30);
@@ -94,6 +95,38 @@ namespace Cozmos.Tests
             Assert.IsNotNull(result.Cube, result.Message);
             Assert.Contains("straight ahead", result.Message);
             CheckAngles(new[] { angle }, new[] { _sensors.HeadingDegrees });
+        }
+
+        [TestMethod]
+        [DataRow(Visitor.Cat, 95f)]
+        [DataRow(null, -60f)]
+        public void TurnsToFaceAVisitor(Visitor? kind, float angle)
+        {
+            _catHeading = 170 + angle;
+            VisitorSearchResult result = _scanner.FindVisitor(kind);
+            Assert.IsNotNull(result.Visitor, result.Message);
+            Assert.AreEqual("Found a cat, straight ahead", result.Message);
+            CheckAngles(new[] { angle }, new[] { _sensors.HeadingDegrees });
+        }
+
+        [TestMethod]
+        public void OnlyStopsForTheRightVisitor()
+        {
+            _catHeading = 170;
+            VisitorSearchResult result = _scanner.FindVisitor(Visitor.Dog);
+            Assert.IsNull(result.Visitor);
+            Assert.Contains("did not see a dog", result.Message);
+        }
+
+        private List<SeenVisitor> FindVisitors(Photo photo)
+        {
+            List<SeenVisitor> visitors = new List<SeenVisitor>();
+            float left = _catHeading == null ? 180 : MathF.IEEERemainder(_catHeading.Value - photo.HeadingDegrees, 360);
+            if (Math.Abs(left) < CameraView.HalfWidthDegrees)
+            {
+                visitors.Add(new SeenVisitor(Visitor.Cat, 1, new RectangleF(CameraView.GetColumn(left) - 20, 100, 40, 40), 0));
+            }
+            return visitors;
         }
 
         [TestMethod]

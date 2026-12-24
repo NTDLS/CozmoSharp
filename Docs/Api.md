@@ -68,6 +68,8 @@ The last 500 events are kept until the API stops.
 | `POST /turn` | `{ "degrees": 90, "speed": "Fast" }` | -360 to 360. Positive is left. |
 | `POST /scan/sides` | | Photos to the left, ahead and to the right, as one JPEG file with rulers. Then he turns back. |
 | `POST /scan/circle` | | The same in a full circle, with 8 photos. Much slower. |
+| `POST /find-visitor` | `{ "visitor": "Cat" }`, or `{}` for anybody | Turns until he recognizes a person, cat or dog, faces them, and looks up at their face. |
+| `POST /wait-for-visitor` | `{ "seconds": 60, "greet": true }` | 1 to 600 seconds. Sits still until a person, cat or dog comes into view. With `greet` he turns to them and greets them. `isComplete` is false if nobody came. |
 | `POST /find-cube` | `{ "cube": "Lamp" }`, or `{}` for any | Turns until he recognizes a cube, and faces it. The message says how far away it is. |
 | `POST /pick-up-cube` | `{ "cube": "Lamp" }`, or `{}` for any | Finds a cube, picks it up, and checks that he has it. |
 | `POST /put-down-cube` | nothing | Lowers the cube, and backs away 60 mm. |
@@ -112,7 +114,7 @@ The last 500 events are kept until the API stops.
 
 **Speed:** `Slow`, `Normal` or `Fast`. `Normal` if left out.
 
-**Background:** `/drive`, `/turn`, `/react`, `/say` and `/chirp` also take `"background": true`. Then the answer
+**Background:** `/drive`, `/turn`, `/react`, `/wait-for-visitor`, `/say` and `/chirp` also take `"background": true`. Then the answer
 comes at once, and an event of the kind `Finished` follows. `GET /jobs/{id}` works too.
 
 **Leaving early:** if a program goes away while it waits for a move, Cozmo stops. A background move

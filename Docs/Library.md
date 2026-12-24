@@ -111,6 +111,9 @@ Pictures and text stay for up to 60 seconds, to protect his screen.
 | `ScanCircle()` | The same in a full circle, with 8 photos. |
 | `ScanResult.DrawSheet()` | All photos in one JPEG file, with a ruler on each. `PhotoSheet.Draw` does the same for any photos. |
 | `FindCube(cube)` | Turns until he sees that cube, or any if null, and faces it. Returns a `CubeSearchResult`. |
+| `FindVisitor(kind)` | Turns until he sees a `Person`, `Cat` or `Dog`, or any of them if null, faces them and looks up at their face. Returns a `VisitorSearchResult`. |
+| `WaitForVisitor(time, greet)` | Sits still until somebody comes into view. With `greet` he turns to them and does the `Greet` reaction. |
+| `VisitorFinder.Find(jpeg, tilt)` | The people, cats and dogs in any photo, with their direction. |
 | `PickUpCube(cube)` | Finds a cube, lines up, drives in while steering by his camera, lifts it, and checks that he has it. Returns a `CubeLiftResult`. |
 | `PutDownCube()` | Lowers the cube, and backs away 60 mm. |
 | `CubeFinder.Find(jpeg, tilt)` | The cubes in any photo, with direction and distance. |
@@ -126,6 +129,11 @@ cube lies on its side, there is nothing for his arm to hold, no matter where he 
 The numbers that decide how he picks up a cube are at the top of `CubeLifter.cs`. He only says
 that he has it after he has seen it in his arm (`CubeFinder.FindHeld`).
 
+He recognizes people, cats and dogs with a small AI model that runs on this PC, so no photo is sent anywhere. The
+first time, it downloads the model (about 40 MB) to `C:\AIModels\onnx-community\dfine_s_obj2coco-ONNX`. He can't tell
+one person from another. So somebody only counts as new after nobody of that kind was in view for a minute
+(`VisitorLog.cs`). If he misses somebody or sees people who aren't there, change `MinScore` in `VisitorFinder.cs`.
+
 The brightness adjusts by itself. In a dark room his infrared headlight comes on after a few seconds, and goes off
 when there is enough light again. People can't see it. It only reaches things that are close, and colors are wrong.
 
@@ -137,6 +145,7 @@ when there is enough light again. People can't see it. It only reaches things th
 | `Reaction` | Nod, Greet, Laugh, Think, Sigh, Sneeze, FallAsleep, WakeUp |
 | `Reaction`, with wheels | ShakeHead, HappyWiggle, Celebrate, Startled, Tantrum, LookAround, Sneak, Dizzy |
 | `Chirp` | Greeting, Yes, No, Happy, Excited, Sad, Angry, Surprised, Curious, Thinking, Sleepy, Alert, Sneeze |
+| `Visitor` | Person, Cat, Dog |
 | `Cube` | Paperclip, Lamp, DeliSlicer |
 | `Speed` | Slow, Normal, Fast. The numbers are in `Speeds.cs`, and the safety limits in `Reflexes.cs`. |
 | `Icon` | Heart, Star, Smile, Question, Exclamation, Check, Cross, Music, Sleep, Thinking, Sun, LowBattery, Wifi |

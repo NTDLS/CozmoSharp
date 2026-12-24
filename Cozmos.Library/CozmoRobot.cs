@@ -42,6 +42,12 @@ namespace Cozmos.Library
 
         private static readonly TimeSpan PhotoTimeout = Camera.StartupTime + TimeSpan.FromSeconds(2);
 
+        /// <summary>From here he sees a cat on the floor, and somebody who sits at the table.</summary>
+        private const float VisitorHeadDegrees = 15;
+
+        /// <summary>How often he checks for visitors while he waits. Each check takes a processor about 0.2 seconds.</summary>
+        public static readonly TimeSpan VisitorInterval = TimeSpan.FromMilliseconds(500);
+
         /// <summary>Enough for his head to get from one end to the other.</summary>
         private static readonly TimeSpan HeadTime = TimeSpan.FromSeconds(1);
         private static readonly TimeSpan WatchdogInterval = TimeSpan.FromMilliseconds(50);
@@ -56,6 +62,7 @@ namespace Cozmos.Library
         private readonly BatteryMonitor _battery;
         private readonly Eyes _eyes = new Eyes(new Random());
         private readonly ReactionPlayer _reactionPlayer;
+        private readonly VisitorLog _visitors = new VisitorLog();
         private readonly object _oneActionAtATime = new object();
         private ReactionWheels? _reactionWheels;
         private Reconnector? _reconnector;
@@ -73,6 +80,7 @@ namespace Cozmos.Library
         /// <summary>Where his head was last told to go, or null if it has not moved yet.</summary>
         private float? _headTarget;
         private volatile int _volumePercent = 5;
+        private volatile int _stopCount;
 
         public CozmoRobot()
         {
@@ -158,7 +166,7 @@ namespace Cozmos.Library
             _reflexes = new Reflexes(SendWheelSpeeds, () => _clock.Elapsed);
             _mover = new Mover(_reflexes, () => _sensors, Thread.Sleep);
             _camera = new Camera(Send);
-            _scanner = new Scanner(_mover, TakeSteadyPhoto, () => _sensors, FindCubes);
+            _scanner = new Scanner(_mover, TakeSteadyPhoto, () => _sensors, FindCubes, FindVisitors);
             _lifter = new CubeLifter(
                 _scanner, _mover, _reflexes, () => FindCubes(TakePhotoWithDirection()),
                 () => CubeFinder.FindHeld(TakePhoto()), SetHeadAngle, SetArmHeight, Thread.Sleep);
@@ -262,6 +270,7 @@ namespace Cozmos.Library
         /// <summary>Stops the wheels, head and arm, and ends any move or reaction.</summary>
         public void Stop()
         {
+            Interlocked.Increment(ref _stopCount);
             _reactionPlayer.Cancel();
             _lifter?.Cancel();
             _scanner?.Cancel();
@@ -489,6 +498,113 @@ namespace Cozmos.Library
                 GetScanner();  // refuses on his charger
                 return GetLifter().PutDown();
             });
+        }
+
+        /// <summary>
+        /// Raises his head a little and turns until he sees a person, cat or dog. Then he faces them, and looks
+        /// up at their face.
+        /// </summary>
+        /// <param name="kind">Who to look for, or null for anybody.</param>
+        public VisitorSearchResult FindVisitor(Visitor? kind)
+        {
+            return RunAlone(() =>
+            {
+                Scanner scanner = GetScanner();
+                SetHeadAngle(VisitorHeadDegrees);
+                Thread.Sleep(HeadTime);
+                VisitorSearchResult result = scanner.FindVisitor(kind);
+                if (result.Visitor != null)
+                {
+                    _visitors.Remember(new List<SeenVisitor> { result.Visitor }, _clock.Elapsed);
+                    LookAtFace(result.Visitor);
+                }
+                return result;
+            });
+        }
+
+        /// <summary>
+        /// Sits still until a person, cat or dog comes into view, or the time is over. Somebody who was there in
+        /// the last minute doesn't count. Aim his head and body before.
+        /// </summary>
+        /// <param name="time">How long to wait at most.</param>
+        /// <param name="greet">Turns to them, looks at their face and does the Greet reaction.</param>
+        public VisitorSearchResult WaitForVisitor(TimeSpan time, bool greet)
+        {
+            return RunAlone(() =>
+            {
+                int stopCount = _stopCount;
+                TimeSpan end = _clock.Elapsed + time;
+                while (_clock.Elapsed < end)
+                {
+                    if (!IsConnected)
+                    {
+                        throw new CozmoException("Contact with Cozmo was lost.");
+                    }
+                    SeenVisitor? visitor = LookForNewVisitors().FirstOrDefault();
+                    if (_stopCount != stopCount)
+                    {
+                        return new VisitorSearchResult(null, "Nobody came before he was told to stop");
+                    }
+                    if (visitor != null)
+                    {
+                        string greeting = greet ? $". {Greet(visitor)}" : "";
+                        return new VisitorSearchResult(visitor, $"Saw {visitor}{greeting}");
+                    }
+                    Thread.Sleep(VisitorInterval);
+                }
+                return new VisitorSearchResult(null, $"{time.TotalSeconds:F0} seconds passed, and nobody new came");
+            });
+        }
+
+        /// <summary>Returns what he did.</summary>
+        private string Greet(SeenVisitor visitor)
+        {
+            bool canTurn = _sensors?.IsOnCharger == false && GetHazards().Count == 0;
+            if (canTurn)
+            {
+                MoveResult turn = GetMover().Turn(visitor.DegreesLeft, Speed.Normal);
+                if (!turn.IsComplete)
+                {
+                    return $"He could not turn to it. {turn.Message}";
+                }
+            }
+            LookAtFace(visitor);
+            return PerformReaction(Reaction.Greet).Message;
+        }
+
+        private void LookAtFace(SeenVisitor visitor)
+        {
+            SetHeadAngle(visitor.HeadDegrees - (_sensors?.PitchDegrees ?? 0));
+            Thread.Sleep(HeadTime);
+        }
+
+        /// <summary>
+        /// Checks the newest picture, and returns who came into view since the last checks. Call this about
+        /// every VisitorInterval. It never waits for a picture.
+        /// </summary>
+        public List<SeenVisitor> LookForNewVisitors()
+        {
+            byte[]? jpeg = LatestJpeg;
+            SensorState? sensors = _sensors;
+            if (jpeg == null || sensors == null)
+            {
+                return new List<SeenVisitor>();
+            }
+            Photo photo = new Photo(jpeg, sensors.HeadingDegrees, sensors.HeadAngleDegrees + sensors.PitchDegrees);
+            return _visitors.Add(FindVisitors(photo), _clock.Elapsed);
+        }
+
+        /// <summary>The people, cats and dogs in a photo that he just took. They don't count as new anymore.</summary>
+        public List<SeenVisitor> GetVisitors(Photo photo)
+        {
+            List<SeenVisitor> visitors = FindVisitors(photo);
+            _visitors.Remember(visitors, _clock.Elapsed);
+            return visitors;
+        }
+
+        private static List<SeenVisitor> FindVisitors(Photo photo)
+        {
+            return VisitorFinder.Find(photo.Jpeg, photo.TiltDegrees);
         }
 
         private CubeLifter GetLifter()

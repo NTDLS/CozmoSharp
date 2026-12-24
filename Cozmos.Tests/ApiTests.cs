@@ -41,6 +41,8 @@ namespace Cozmos.Tests
         [DataRow("emotion", "{\"emotion\": 3}", "Neutral, Happy")]
         [DataRow("react", "{\"reaction\": \"Jump\"}", "Nod, Greet")]
         [DataRow("say", "{\"text\": \"\"}", "Text")]
+        [DataRow("find-visitor", "{\"visitor\": \"Horse\"}", "Person, Cat, Dog")]
+        [DataRow("wait-for-visitor", "{\"seconds\": 900}", "between 1 and 600")]
         [DataRow("volume", "{\"percent\": 101}", "between 0 and 100")]
         public async Task ExplainsBadRequests(string path, string json, string expected)
         {

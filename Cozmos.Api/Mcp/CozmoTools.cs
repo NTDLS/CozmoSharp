@@ -96,6 +96,31 @@ namespace Cozmos.Api.Mcp
             return Scan(true, cancel);
         }
 
+        [McpServerTool(Name = "find_visitor")]
+        [Description("The best way to find a person, cat or dog. He turns, up to a full circle, until he recognizes one, and " +
+            "then faces them and looks up at their face. He can't tell one person from another.")]
+        public Task<CallToolResult> FindVisitor(
+            [Description("Who to look for. Leave it out for anybody.")] Visitor? visitor = null,
+            CancellationToken cancel = default)
+        {
+            return Answer(() => _text.DescribeMove(_actions.FindVisitor(visitor, cancel)));
+        }
+
+        [McpServerTool(Name = "wait_for_visitor")]
+        [Description("Sits still until a person, cat or dog comes into view, and says who and in which direction. This is " +
+            "how he guards and greets. First point his head and body at what he should watch: with his head below 0 " +
+            "degrees he mostly sees the floor, and at 20 to 40 he sees faces. Somebody who stays only counts as new " +
+            "again after a minute out of view. No other move can start while he waits, but stop ends it.")]
+        public Task<CallToolResult> WaitForVisitor(
+            [Description("How long to wait at most, from 1 to 600.")]
+            [Range(1, CozmoActions.MaxWaitSeconds)] float seconds = 60,
+            [Description("True turns to the visitor and does the Greet reaction right away. On his charger he doesn't turn.")] bool greet = false,
+            [Description(BackgroundText)] bool background = false,
+            CancellationToken cancel = default)
+        {
+            return Answer(() => _text.DescribeMove(_actions.WaitForVisitor(seconds, greet, background, cancel)));
+        }
+
         [McpServerTool(Name = "find_cube")]
         [Description("The best way to find one of his cubes. He levels his head and turns, up to a full circle, until " +
             "he recognizes a cube, and then faces it and says how far away it is, " +

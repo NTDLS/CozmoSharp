@@ -38,7 +38,7 @@ namespace Cozmos.Tests
         {
             _reflexes = new Reflexes((left, right) => _wheels = (left, right), () => _now);
             _mover = new Mover(_reflexes, () => _sensors, Wait);
-            Scanner scanner = new Scanner(_mover, TakePhoto, () => _sensors, photo => Look());
+            Scanner scanner = new Scanner(_mover, TakePhoto, () => _sensors, photo => Look(), photo => new List<SeenVisitor>());
             _lifter = new CubeLifter(scanner, _mover, _reflexes, Look, LookAtArm, degrees => { }, MoveArm, Wait);
             for (int i = 0; i < 20; i++)
             {

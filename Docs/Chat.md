@@ -52,6 +52,10 @@ Check **Agent mode**, type a task, and press Enter. He works on it until you pre
 - **Tools:** each one he uses is a line in the chat. Click it to see what it told him. It only tells what belongs to that tool:
   a move tells where he is now, and a photo from where it was taken. His battery is in `get_status`, and is only
   mentioned after a move if it is low.
+- **Guard and greet:** he recognizes people, cats and dogs by himself while he waits, and the model is told who came
+  and in which direction. Use agent mode: "guard my desk from the cat", or "greet everybody who comes in". With
+  `find_visitor` he looks around for somebody. He can't tell one person from another, and whoever stays only counts
+  as new again after a minute out of view.
 - **In the dark** his infrared headlight comes on by itself, so he can also guard at night. You can't see it. He only
   sees what is close, and colors are wrong.
 - **Photos:** the model only gets the newest one, unless you raise `MaxPhotos`. You keep them all.
@@ -111,6 +115,7 @@ them. The first texts are in `FirstPrompts.cs`, and an update never overwrites o
 | `Cozmos.Agent/Compactor.cs` | Summarizes the older part of a long chat |
 | `Cozmos.Agent/Inbox.cs` | What you write while he is busy |
 | `Cozmos.Agent/Tools/EventWatcher.cs` | Waits until something happens |
+| `Cozmos.Library/Vision/VisitorFinder.cs` | Recognizes people, cats and dogs in a photo |
 | `Cozmos.Library/Vision/MovementDetector.cs` | Compares photos to notice movement |
 | `Cozmos.Agent/Tools/CozmoTools.cs` | What the model can do with Cozmo |
 | `Cozmos.Agent/Tools/ToolBox.cs` | Turns those methods into tools for the model, and runs them |

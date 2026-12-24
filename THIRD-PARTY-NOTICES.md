@@ -1,7 +1,9 @@
 # Third-party notices
 
 Cozmos.Library uses OpenCvSharp (https://github.com/shimat/opencvsharp) and OpenCV (https://opencv.org),
-both under the Apache License 2.0, to find his cubes in photos.
+both under the Apache License 2.0, to find his cubes in photos. To recognize people, cats and dogs, it uses ONNX Runtime
+(https://github.com/microsoft/onnxruntime), under the MIT License, and downloads the model D-FINE
+(https://github.com/Peterande/D-FINE), under the Apache License 2.0.
 
 Cozmos.Chat uses Markdig (https://github.com/xoofx/markdig), under the BSD 2-Clause License, to format
 messages, and Microsoft's WebView2 to show them. Cozmos.Agent uses NTDLS.SqliteDapperWrapper, under the

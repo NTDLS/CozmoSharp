@@ -20,7 +20,7 @@ namespace Cozmos.Agent.Tools
             _inbox = inbox;
         }
 
-        /// <summary>Returns what happened, with a photo if something moved.</summary>
+        /// <summary>Returns what happened, with a photo if something moved or somebody came.</summary>
         public async Task<ToolResult> WaitAsync(TimeSpan time, bool watchForMovement, CancellationToken cancel)
         {
             DateTime end = DateTime.UtcNow + time;
@@ -30,6 +30,8 @@ namespace Cozmos.Agent.Tools
             MovementDetector detector = new MovementDetector();
             bool wasHeadlightOn = _robot.IsHeadlightOn;
             DateTime watchFrom = DateTime.UtcNow;
+            DateTime nextLook = DateTime.UtcNow;
+            string problem = "";
             byte[]? lastJpeg = null;
             while (DateTime.UtcNow < end)
             {
@@ -52,25 +54,58 @@ namespace Cozmos.Agent.Tools
                     watchFrom = DateTime.UtcNow + TimeToSettle;
                 }
 
+                if (_robot.IsConnected && problem == "" && DateTime.UtcNow >= nextLook)
+                {
+                    try
+                    {
+                        List<SeenVisitor> visitors = await Task.Run(_robot.LookForNewVisitors, cancel).WaitAsync(cancel);
+                        if (visitors.Count > 0)
+                        {
+                            return await Task.Run(() => TakePhoto($"Somebody came into view: {string.Join(", ", visitors)}."), cancel);
+                        }
+                    }
+                    catch (CozmoException exception)
+                    {
+                        // He can still notice movement, so go on without it.
+                        problem = $" You could not recognize anybody: {exception.Message}";
+                    }
+                    nextLook = DateTime.UtcNow + CozmoRobot.VisitorInterval;
+                }
+
                 byte[]? jpeg = _robot.IsConnected ? _robot.LatestJpeg : null;
                 if (watchForMovement && DateTime.UtcNow >= watchFrom && jpeg != null && jpeg != lastJpeg)
                 {
                     lastJpeg = jpeg;
                     if (detector.Add(jpeg))
                     {
-                        return await Task.Run(TakePhoto, cancel);
+                        return await Task.Run(() => TakePhoto("Something moved in front of your camera."), cancel);
                     }
                 }
                 await Task.Delay(CheckInterval, cancel);
             }
-            return new ToolResult($"{time.TotalSeconds:F0} seconds passed, and nothing happened.");
+            return new ToolResult($"{time.TotalSeconds:F0} seconds passed, and nothing happened.{problem}");
         }
 
-        private ToolResult TakePhoto()
+        private ToolResult TakePhoto(string whatHappened)
         {
             Photo photo = _robot.TakePhotoWithDirection();
             byte[] picture = PhotoSheet.Draw(new List<Photo> { photo }, photo.HeadingDegrees);
-            return new ToolResult("Something moved in front of your camera. This is what you see now.", picture);
+            return new ToolResult($"{whatHappened} {DescribeVisitors(photo)}", picture);
+        }
+
+        private string DescribeVisitors(Photo photo)
+        {
+            try
+            {
+                List<SeenVisitor> visitors = _robot.GetVisitors(photo);
+                return visitors.Count == 0
+                    ? "In this photo you recognize no person, cat or dog, but you can miss one that is dark, blurred or only partly in it."
+                    : $"In this photo you recognize {string.Join(", ", visitors)}.";
+            }
+            catch (CozmoException exception)
+            {
+                return $"This is what you see now. You could not recognize anybody: {exception.Message}";
+            }
         }
 
         private List<string> GetConditions()

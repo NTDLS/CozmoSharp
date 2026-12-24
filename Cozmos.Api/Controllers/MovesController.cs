@@ -89,6 +89,26 @@ namespace Cozmos.Api.Controllers
             return Reply(Actions.PutDownCube(CallerLeft));
         }
 
+        /// <summary>
+        /// Turns, up to a full circle, until he recognizes a person, cat or dog. Then he faces them and looks
+        /// up at their face.
+        /// </summary>
+        [HttpPost("find-visitor")]
+        public Task<ActionReply> FindVisitor(FindVisitorRequest request)
+        {
+            return Reply(Actions.FindVisitor(request.Visitor, CallerLeft));
+        }
+
+        /// <summary>
+        /// Sits still until a person, cat or dog comes into view, and can greet them. Somebody who was there in
+        /// the last minute doesn't count. Aim his head and body before. No other move can start meanwhile.
+        /// </summary>
+        [HttpPost("wait-for-visitor")]
+        public Task<ActionReply> WaitForVisitor(WaitForVisitorRequest request)
+        {
+            return Reply(Actions.WaitForVisitor(request.Seconds, request.Greet, request.Background, CallerLeft));
+        }
+
         /// <summary>Tilts his head to an angle. His camera is in his head, so this aims it too.</summary>
         [HttpPost("head")]
         public Task<ActionReply> MoveHead(HeadRequest request)

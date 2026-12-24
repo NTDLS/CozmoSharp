@@ -34,9 +34,15 @@ namespace Cozmos.Api
             {
                 PropertyInfo? property = type.GetProperty(
                     field, BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase);
-                if (property != null && property.PropertyType.IsEnum)
+                if (property == null)
                 {
-                    return $"{field} must be one of: {string.Join(", ", Enum.GetNames(property.PropertyType))}.";
+                    continue;
+                }
+
+                Type valueType = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
+                if (valueType.IsEnum)
+                {
+                    return $"{field} must be one of: {string.Join(", ", Enum.GetNames(valueType))}.";
                 }
             }
             return null;

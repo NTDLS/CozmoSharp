@@ -87,20 +87,30 @@ namespace Cozmos.Agent.Tools
             return Run(cancel, () => Describe(_robot.ScanCircle()));
         }
 
-        [Description("Pauses until something happens: something moves in front of your camera, you are " +
+        [Description("Pauses until something happens: a person, cat or dog comes into view, something moves in front of your camera, you are " +
             "picked up or put down, your battery gets low, or the user writes to you. This is how to guard, and how to " +
             "pass the time. First point your head and body at what you want to watch: with your head below 0 degrees you " +
-            "mostly see the floor, and at 20 to 40 you see faces. If something moves, you get a photo, " +
-            "so look if it matters. It can also be a shadow, a light or a screen.")]
+            "mostly see the floor, and at 20 to 40 you see faces. You get a photo, and the names and directions of the " +
+            "people, cats and dogs you recognize, so you can turn to them and greet them. Somebody who stays only counts as " +
+            "new again after a minute out of view. Movement can also be a shadow, a light or a screen.")]
         public async Task<ToolResult> WaitForEvent(
             [Description("How long to wait at most, from 1 to 600. You sit completely still, so 10 to 40 looks alive.")] float seconds,
-            [Description("Use false if something keeps moving that you don't care about, such as a TV.")] bool watchForMovement = true,
+            [Description("Use false if something keeps moving that you don't care about, such as a TV. You still notice when a person, cat or dog comes.")] bool watchForMovement = true,
             CancellationToken cancel = default)
         {
             // Unlike the other tools this also works without his body, to wait until he gets it back.
             CheckRange("seconds", seconds, 1, MaxWaitSeconds);
             ToolResult result = await _watcher.WaitAsync(TimeSpan.FromSeconds(seconds), watchForMovement, cancel);
             return result.Photo == null ? result : new ToolResult($"{result.Text}\n{DescribeView()}", result.Photo);
+        }
+
+        [Description("The best way to find a person, cat or dog. You turn, up to a full circle, until you recognize one, and " +
+            "then face them and look up at their face. You can't tell one person from another.")]
+        public Task<ToolResult> FindVisitor(
+            [Description("Who to look for. Leave it out for anybody.")] Visitor? visitor = null,
+            CancellationToken cancel = default)
+        {
+            return Run(cancel, () => DescribeMove(_robot.FindVisitor(visitor).Message));
         }
 
         // ---------------------------------------------------------------- Cubes

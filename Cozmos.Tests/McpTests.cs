@@ -49,7 +49,7 @@ namespace Cozmos.Tests
             IList<McpClientTool> tools = await client.ListToolsAsync();
             string[] names =
             {
-                "get_status", "get_events", "take_picture", "scan_sides", "scan_circle", "find_cube", "pick_up_cube", "put_down_cube", "drive", "turn", "move_head", "move_arm", "react", "stop",
+                "get_status", "get_events", "take_picture", "scan_sides", "scan_circle", "find_visitor", "wait_for_visitor", "find_cube", "pick_up_cube", "put_down_cube", "drive", "turn", "move_head", "move_arm", "react", "stop",
                 "set_emotion", "say", "show", "set_lights", "slow_tool"
             };
             CollectionAssert.AreEquivalent(names, tools.Select(tool => tool.Name).ToArray());
@@ -107,6 +107,10 @@ namespace Cozmos.Tests
         [DataRow("take_picture", "{}", "not connected")]
         [DataRow("scan_sides", "{}", "not connected")]
         [DataRow("scan_circle", "{}", "not connected")]
+        [DataRow("find_visitor", "{\"visitor\": \"Cat\"}", "not connected")]
+        [DataRow("find_visitor", "{\"visitor\": \"Horse\"}", "one of the names")]
+        [DataRow("wait_for_visitor", "{}", "not connected")]
+        [DataRow("wait_for_visitor", "{\"seconds\": 900}", "between 1 and 600")]
         [DataRow("find_cube", "{}", "not connected")]
         [DataRow("pick_up_cube", "{}", "not connected")]
         [DataRow("put_down_cube", "{}", "not connected")]
