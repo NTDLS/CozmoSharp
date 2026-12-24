@@ -80,7 +80,7 @@ namespace Cozmos.Chat
 
             if (!_database.GetModelSettings().IsComplete)
             {
-                toolStripStatusLabel.Text = "Click Settings to choose your model server.";
+                ShowStatus("Click Settings to choose your model server.");
             }
         }
 
@@ -123,7 +123,8 @@ namespace Cozmos.Chat
                 cameraPicture.Image = Image.FromStream(new MemoryStream(jpeg));
                 oldImage?.Dispose();
             }
-            toolStripStatusLabelRobotLabel.Text = DescribeRobot();
+            ShowCozmoStatus(DescribeRobot());
+            ShowSensors();
         }
 
         private string DescribeRobot()
@@ -136,7 +137,68 @@ namespace Cozmos.Chat
 
             string battery = $"{sensors.BatteryVolts:F2} V" + (_robot.IsBatteryLow ? ", LOW" : "");
             string hazards = string.Join(", ", _robot.GetHazards().Select(HazardText.Describe));
-            return hazards == "" ? battery : $"{battery}\n{hazards}";
+            return hazards == "" ? battery : $"{battery}, {hazards}";
+        }
+
+        // ---------------------------------------------------------------- Sensors
+
+        private void ShowSensors()
+        {
+            ShowValue("Connected", YesNo(_robot.IsConnected));
+
+            SensorState? sensors = _robot.Sensors;
+            if (sensors == null)
+            {
+                return;
+            }
+
+            ShowValue("Battery", $"{sensors.BatteryVolts:F2} V" + (_robot.IsBatteryLow ? " (low)" : ""));
+            ShowValue("On charger", YesNo(sensors.IsOnCharger));
+            ShowValue("Charging", YesNo(sensors.IsCharging));
+            ShowValue("Edge detected", YesNo(sensors.IsEdgeDetected));
+            ShowValue("Edge sensor", $"{sensors.EdgeSensor}");
+            ShowValue("Picked up", YesNo(sensors.IsPickedUp));
+            ShowValue("Falling", YesNo(sensors.IsFalling));
+            ShowValue("Wheels moving", YesNo(sensors.AreWheelsMoving));
+            ShowValue("Left wheel", $"{Format(sensors.LeftWheelSpeed, 0)} mm/s");
+            ShowValue("Right wheel", $"{Format(sensors.RightWheelSpeed, 0)} mm/s");
+            ShowValue("Head angle", $"{Format(sensors.HeadAngleDegrees, 1)}°");
+            ShowValue("Arm height", $"{Format(sensors.ArmHeightMm, 0)} mm");
+            ShowValue("Position", $"{Format(sensors.PositionXMm, 0)}, {Format(sensors.PositionYMm, 0)} mm");
+            ShowValue("Heading", $"{Format(sensors.HeadingDegrees, 0)}°");
+            ShowValue("Pitch", $"{Format(sensors.PitchDegrees, 0)}°");
+            ShowValue("Acceleration", $"{Format(sensors.AccelerationX, 0)}, {Format(sensors.AccelerationY, 0)}, {Format(sensors.AccelerationZ, 0)} mm/s²");
+            ShowValue("Total acceleration", $"{Format(sensors.TotalAcceleration, 0)} mm/s²");
+            ShowValue("Gyro", $"{Format(sensors.GyroX, 2)}, {Format(sensors.GyroY, 2)}, {Format(sensors.GyroZ, 2)} rad/s");
+        }
+
+        /// <summary>Updates the row with this name, or adds it the first time.</summary>
+        private void ShowValue(string name, string value)
+        {
+            ListViewItem? row = listViewSensors.Items[name];
+            if (row == null)
+            {
+                row = new ListViewItem(name) { Name = name };
+                row.SubItems.Add(value);
+                listViewSensors.Items.Add(row);
+            }
+            else if (row.SubItems[1].Text != value)
+            {
+                row.SubItems[1].Text = value;
+            }
+        }
+
+        private static string Format(float value, int decimals)
+        {
+            string text = value.ToString("F" + decimals);
+
+            // A tiny negative number would otherwise show as "-0.00".
+            return float.Parse(text) == 0 ? text.TrimStart('-') : text;
+        }
+
+        private static string YesNo(bool value)
+        {
+            return value ? "Yes" : "No";
         }
 
         // ---------------------------------------------------------------- Sessions
@@ -282,7 +344,7 @@ namespace Cozmos.Chat
             {
                 _inbox.Add(text);
                 messageTextBox.Clear();
-                toolStripStatusLabel.Text = "He reads it after this step.";
+                ShowStatus("He reads it after this step.");
             }
         }
 
@@ -297,7 +359,7 @@ namespace Cozmos.Chat
             ModelSettings settings = _database.GetModelSettings();
             if (!settings.IsComplete)
             {
-                toolStripStatusLabel.Text = "Click Settings to choose your model server first.";
+                ShowStatus("Click Settings to choose your model server first.");
                 return;
             }
             if (_conversation == null)
@@ -323,7 +385,7 @@ namespace Cozmos.Chat
             messageTextBox.Clear();
             ShowSessions();
             _busyText = isAgent ? "Cozmo works on this until you press STOP." : "Cozmo is busy...";
-            toolStripStatusLabel.Text = _busyText;
+            ShowStatus(_busyText);
             drawTimer.Start();
 
             _notice = "";
@@ -349,7 +411,7 @@ namespace Cozmos.Chat
             FinishSending(text, lastMessage);
             if (_notice != "")
             {
-                toolStripStatusLabel.Text = _notice;
+                ShowNotice(_notice);
             }
         }
 
@@ -378,10 +440,28 @@ namespace Cozmos.Chat
             messageTextBox.Focus();
         }
 
-        private void ShowNotice(string notice)
+        /// <summary>The robot himself: his connection, battery and hazards.</summary>
+        private void ShowCozmoStatus(string message)
         {
-            _notice = notice;
-            toolStripStatusLabel.Text = notice;
+            toolStripStatusLabelRobotLabel.Text = "Cozmo: " + message;
+        }
+
+        /// <summary>Something the user should not miss. It comes back when the reply is done. Empty takes it away.</summary>
+        private void ShowNotice(string message)
+        {
+            _notice = message;
+            if (message == "")
+            {
+                ShowStatus(_busyText);
+                return;
+            }
+            toolStripStatusLabel.Text = "Notice: " + message;
+        }
+
+        /// <summary>What is going on right now. The next status or notice replaces it.</summary>
+        private void ShowStatus(string message)
+        {
+            toolStripStatusLabel.Text = "Status: " + message;
         }
 
         private void StartMessage(ChatMessage message)
@@ -392,7 +472,7 @@ namespace Cozmos.Chat
 
             // He goes on, so an earlier problem is over.
             _notice = "";
-            toolStripStatusLabel.Text = _busyText;
+            ShowStatus(_busyText);
         }
 
         private void FinishMessage(ChatMessage message)
@@ -428,7 +508,7 @@ namespace Cozmos.Chat
         {
             var count = (_conversation?.Session.TokenCount ?? 0) / 1000.0;
             string model = _database.GetModelSettings().ModelName;
-            toolStripStatusLabel.Text = count == 0 ? model : $"{model}, {count:N2}K tk";
+            ShowStatus(count == 0 ? model : $"{model}, {count:N2}K tk");
         }
 
         private static string MakeTitle(string text)
@@ -440,9 +520,10 @@ namespace Cozmos.Chat
 
         private void ShowDisconnected()
         {
-            toolStripStatusLabelRobotLabel.Text = "Not connected";
+            ShowCozmoStatus("Not connected");
             cameraPicture.Image = null;
             _shownJpeg = null;
+            listViewSensors.Items.Clear();
 
             toolStripButtonConnect.Enabled = true;
             toolStripButtonDisconnect.Enabled = false;
@@ -462,7 +543,7 @@ namespace Cozmos.Chat
             toolStripButtonConnect.Enabled = false;
             toolStripButtonDisconnect.Enabled = false;
 
-            toolStripStatusLabelRobotLabel.Text = "Connecting...";
+            ShowCozmoStatus("Connecting...");
             try
             {
                 await Task.Run(_robot.Connect);
@@ -473,7 +554,7 @@ namespace Cozmos.Chat
             catch (CozmoException exception)
             {
                 ShowDisconnected();
-                toolStripStatusLabel.Text = exception.Message;
+                ShowNotice(exception.Message);
             }
         }
 
@@ -519,7 +600,6 @@ namespace Cozmos.Chat
         {
             toolStripMenuItemChat.Checked = true;
             toolStripMenuItemAgent.Checked = false;
-
         }
 
         private void toolStripMenuItemAgent_Click(object sender, EventArgs e)
