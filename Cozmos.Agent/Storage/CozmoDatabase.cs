@@ -190,15 +190,18 @@ namespace Cozmos.Agent.Storage
         public AppSettings GetAppSettings()
         {
             AppSettings defaults = new AppSettings();
+            string modelsFolder = GetSetting("LocalModelsFolder");
             return new AppSettings
             {
-                Volume = GetNumber("Volume", defaults.Volume)
+                Volume = GetNumber("Volume", defaults.Volume),
+                LocalModelsFolder = modelsFolder == "" ? defaults.LocalModelsFolder : modelsFolder
             };
         }
 
         public void SaveAppSettings(AppSettings settings)
         {
             SaveSetting("Volume", settings.Volume.ToString(CultureInfo.InvariantCulture));
+            SaveSetting("LocalModelsFolder", settings.LocalModelsFolder);
         }
 
         private string GetSetting(string name)

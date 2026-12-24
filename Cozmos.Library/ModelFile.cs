@@ -6,6 +6,11 @@ namespace Cozmos.Library
     /// </summary>
     public static class ModelFile
     {
+        public const string DefaultFolder = @"C:\AIModels";
+
+        /// <summary>Where all the models are. Inside, each has its own folder: author\model.</summary>
+        public static string Folder { get; set; } = DefaultFolder;
+
         /// <summary>Downloads the file if it is not there yet. This can take a few minutes.</summary>
         /// <param name="path">Where it is kept.</param>
         /// <param name="address">Where it comes from.</param>
@@ -30,7 +35,7 @@ namespace Cozmos.Library
                 }
                 File.Move(partialFile, path);
             }
-            catch (Exception exception) when (exception is HttpRequestException || exception is IOException)
+            catch (Exception exception) when (exception is HttpRequestException || exception is IOException || exception is UnauthorizedAccessException)
             {
                 throw new CozmoException($"The {name} could not be downloaded: {exception.Message}");
             }

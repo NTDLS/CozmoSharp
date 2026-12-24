@@ -130,7 +130,8 @@ The numbers that decide how he picks up a cube are at the top of `CubeLifter.cs`
 that he has it after he has seen it in his arm (`CubeFinder.FindHeld`).
 
 He recognizes people, cats and dogs with a small AI model that runs on this PC, so no photo is sent anywhere. The
-first time, it downloads the model (about 40 MB) to `C:\AIModels\onnx-community\dfine_s_obj2coco-ONNX`. He can't tell
+first time, it downloads the model (about 40 MB) to `C:\AIModels\onnx-community\dfine_s_obj2coco-ONNX`. Set `ModelFile.Folder` to
+use something else than `C:\AIModels`, before the first model is needed. He can't tell
 one person from another. So somebody only counts as new after nobody of that kind was in view for a minute
 (`VisitorLog.cs`). If he misses somebody or sees people who aren't there, change `MinScore` in `VisitorFinder.cs`.
 

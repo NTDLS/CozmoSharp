@@ -39,6 +39,9 @@ namespace Cozmos.Chat
             compactionNumber = new NumericUpDown();
             photosLabel = new Label();
             photosNumber = new NumericUpDown();
+            localModelsLabel = new Label();
+            localModelsTextBox = new TextBox();
+            browseButton = new Button();
             promptLabel = new Label();
             promptList = new ComboBox();
             promptTextBox = new TextBox();
@@ -241,52 +244,79 @@ namespace Cozmos.Chat
             photosNumber.Size = new Size(120, 23);
             photosNumber.TabIndex = 10;
             // 
+            // localModelsLabel
+            // 
+            localModelsLabel.AutoSize = true;
+            localModelsLabel.Location = new Point(12, 399);
+            localModelsLabel.Name = "localModelsLabel";
+            localModelsLabel.Size = new Size(80, 15);
+            localModelsLabel.TabIndex = 11;
+            localModelsLabel.Text = "Local Models:";
+            // 
+            // localModelsTextBox
+            // 
+            localModelsTextBox.Location = new Point(100, 396);
+            localModelsTextBox.Name = "localModelsTextBox";
+            localModelsTextBox.PlaceholderText = "C:\\AIModels";
+            localModelsTextBox.Size = new Size(266, 23);
+            localModelsTextBox.TabIndex = 11;
+            // 
+            // browseButton
+            // 
+            browseButton.Location = new Point(372, 391);
+            browseButton.Name = "browseButton";
+            browseButton.Size = new Size(100, 32);
+            browseButton.TabIndex = 12;
+            browseButton.Text = "Browse...";
+            browseButton.UseVisualStyleBackColor = true;
+            browseButton.Click += BrowseButton_Click;
+            // 
             // promptLabel
             // 
             promptLabel.AutoSize = true;
-            promptLabel.Location = new Point(12, 397);
+            promptLabel.Location = new Point(12, 434);
             promptLabel.Name = "promptLabel";
             promptLabel.Size = new Size(161, 15);
-            promptLabel.TabIndex = 11;
+            promptLabel.TabIndex = 13;
             promptLabel.Text = "Prompt of the program itself:";
             // 
             // promptList
             // 
             promptList.DropDownStyle = ComboBoxStyle.DropDownList;
-            promptList.Location = new Point(246, 393);
+            promptList.Location = new Point(246, 430);
             promptList.Name = "promptList";
             promptList.Size = new Size(120, 23);
-            promptList.TabIndex = 11;
+            promptList.TabIndex = 13;
             promptList.SelectedIndexChanged += PromptList_SelectedIndexChanged;
             // 
             // promptTextBox
             // 
             promptTextBox.AcceptsReturn = true;
-            promptTextBox.Location = new Point(12, 424);
+            promptTextBox.Location = new Point(12, 461);
             promptTextBox.Multiline = true;
             promptTextBox.Name = "promptTextBox";
             promptTextBox.ScrollBars = ScrollBars.Vertical;
             promptTextBox.Size = new Size(460, 145);
-            promptTextBox.TabIndex = 12;
+            promptTextBox.TabIndex = 14;
             promptTextBox.TextChanged += PromptTextBox_TextChanged;
             // 
             // okButton
             // 
             okButton.DialogResult = DialogResult.OK;
-            okButton.Location = new Point(266, 581);
+            okButton.Location = new Point(266, 618);
             okButton.Name = "okButton";
             okButton.Size = new Size(100, 32);
-            okButton.TabIndex = 13;
+            okButton.TabIndex = 15;
             okButton.Text = "OK";
             okButton.UseVisualStyleBackColor = true;
             // 
             // cancelButton
             // 
             cancelButton.DialogResult = DialogResult.Cancel;
-            cancelButton.Location = new Point(372, 581);
+            cancelButton.Location = new Point(372, 618);
             cancelButton.Name = "cancelButton";
             cancelButton.Size = new Size(100, 32);
-            cancelButton.TabIndex = 14;
+            cancelButton.TabIndex = 16;
             cancelButton.Text = "Cancel";
             cancelButton.UseVisualStyleBackColor = true;
             // 
@@ -296,7 +326,7 @@ namespace Cozmos.Chat
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             CancelButton = cancelButton;
-            ClientSize = new Size(484, 625);
+            ClientSize = new Size(484, 662);
             Controls.Add(serverLabel);
             Controls.Add(serverTextBox);
             Controls.Add(keyLabel);
@@ -318,6 +348,9 @@ namespace Cozmos.Chat
             Controls.Add(compactionNumber);
             Controls.Add(photosLabel);
             Controls.Add(photosNumber);
+            Controls.Add(localModelsLabel);
+            Controls.Add(localModelsTextBox);
+            Controls.Add(browseButton);
             Controls.Add(promptLabel);
             Controls.Add(promptList);
             Controls.Add(promptTextBox);
@@ -363,6 +396,9 @@ namespace Cozmos.Chat
         private NumericUpDown compactionNumber;
         private Label photosLabel;
         private NumericUpDown photosNumber;
+        private Label localModelsLabel;
+        private TextBox localModelsTextBox;
+        private Button browseButton;
         private Label promptLabel;
         private ComboBox promptList;
         private TextBox promptTextBox;

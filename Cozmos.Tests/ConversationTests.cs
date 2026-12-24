@@ -547,6 +547,14 @@ namespace Cozmos.Tests
         }
 
         [TestMethod]
+        public void RemembersTheLocalModelsFolder()
+        {
+            Assert.AreEqual(@"C:\AIModels", _database.GetAppSettings().LocalModelsFolder);
+            _database.SaveAppSettings(new AppSettings { LocalModelsFolder = @"D:\Models" });
+            Assert.AreEqual(@"D:\Models", new CozmoDatabase(DatabasePath).GetAppSettings().LocalModelsFolder);
+        }
+
+        [TestMethod]
         public void NeverUsesHtmlFromTheModel()
         {
             string html = ChatPage.ToHtml(new ChatMessage

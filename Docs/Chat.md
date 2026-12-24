@@ -75,6 +75,10 @@ Check **Agent mode**, type a task, and press Enter. He works on it until you pre
 
 ## Settings
 
+**Local Models** is the folder for the models that run on this PC. At the moment that is the one that recognizes
+people, cats and dogs. It is downloaded there if it is missing. If you change the folder while the model is already in
+use, the old one stays in use until you restart the app.
+
 They are saved in the `Setting` table of the database. So is what the app itself remembers, such as the volume.
 To let it remember something else, add it to `AppSettings.cs`.
 

@@ -1,5 +1,6 @@
 using Cozmos.Agent.Model;
 using Cozmos.Agent.Storage;
+using Cozmos.Library;
 using NTDLS.WinFormsHelpers;
 using System.Globalization;
 
@@ -10,7 +11,8 @@ namespace Cozmos.Chat
     {
         /// <param name="settings">What to start with.</param>
         /// <param name="prompts">The prompts that the program itself uses. They change while the user types.</param>
-        public SettingsForm(ModelSettings settings, List<UtilityPrompt> prompts)
+        /// <param name="localModelsFolder">Where the AI models are that run on this PC.</param>
+        public SettingsForm(ModelSettings settings, List<UtilityPrompt> prompts, string localModelsFolder)
         {
             InitializeComponent();
             Theming.InitializeForm(this);
@@ -26,6 +28,7 @@ namespace Cozmos.Chat
             newTokensNumber.Value = Limit(newTokensNumber, settings.MaxNewTokens);
             compactionNumber.Value = Limit(compactionNumber, settings.CompactionTarget);
             photosNumber.Value = Limit(photosNumber, settings.MaxPhotos);
+            localModelsTextBox.Text = localModelsFolder;
             promptList.DisplayMember = nameof(UtilityPrompt.Name);
             promptList.Items.AddRange(prompts.ToArray());
             promptList.SelectedIndex = 0;
@@ -47,6 +50,24 @@ namespace Cozmos.Chat
         };
 
         public List<UtilityPrompt> Prompts { get; }
+
+        /// <summary>The usual folder if the user left it empty.</summary>
+        public string LocalModelsFolder =>
+            localModelsTextBox.Text.Trim() == "" ? ModelFile.DefaultFolder : localModelsTextBox.Text.Trim();
+
+        private void BrowseButton_Click(object? sender, EventArgs e)
+        {
+            using FolderBrowserDialog dialog = new FolderBrowserDialog
+            {
+                Description = "Choose the folder for the local models",
+                UseDescriptionForTitle = true,
+                SelectedPath = LocalModelsFolder
+            };
+            if (dialog.ShowDialog(this) == DialogResult.OK)
+            {
+                localModelsTextBox.Text = dialog.SelectedPath;
+            }
+        }
 
         private void PromptList_SelectedIndexChanged(object? sender, EventArgs e)
         {
@@ -79,6 +100,15 @@ namespace Cozmos.Chat
                 MessageBox.Show(this, "The temperature must be a number from 0 to 2, such as 0.7, or empty.",
                     Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 temperatureTextBox.Focus();
+                e.Cancel = true;
+                return;
+            }
+
+            if (DialogResult == DialogResult.OK && !Path.IsPathFullyQualified(LocalModelsFolder))
+            {
+                MessageBox.Show(this, @"The folder for the local models must be a full path, such as C:\AIModels.",
+                    Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                localModelsTextBox.Focus();
                 e.Cancel = true;
                 return;
             }

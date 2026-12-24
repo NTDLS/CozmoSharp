@@ -52,6 +52,7 @@ namespace Cozmos.Chat
             _page = new ChatPage(webView);
             _tools = new ToolBox(new CozmoTools(_robot, _inbox));
             _appSettings = database.GetAppSettings();
+            ModelFile.Folder = _appSettings.LocalModelsFolder;
             toolStripProgressBarVolume.Value = Math.Clamp(_appSettings.Volume, toolStripProgressBarVolume.Minimum, toolStripProgressBarVolume.Maximum);
             SetVolume();
         }
@@ -591,11 +592,15 @@ namespace Cozmos.Chat
 
         private void toolStripButtonSettings_Click(object sender, EventArgs e)
         {
-            using SettingsForm form = new SettingsForm(_database.GetModelSettings(), _database.GetUtilityPrompts());
+            using SettingsForm form = new SettingsForm(
+                _database.GetModelSettings(), _database.GetUtilityPrompts(), _appSettings.LocalModelsFolder);
             if (form.ShowDialog(this) == DialogResult.OK)
             {
                 form.Prompts.ForEach(_database.SaveUtilityPrompt);
                 _database.SaveModelSettings(form.Settings);
+                _appSettings.LocalModelsFolder = form.LocalModelsFolder;
+                _database.SaveAppSettings(_appSettings);
+                ModelFile.Folder = form.LocalModelsFolder;
                 ShowTokenCount();
             }
         }
