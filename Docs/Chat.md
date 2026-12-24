@@ -49,7 +49,9 @@ Check **Agent mode**, type a task, and press Enter. He works on it until you pre
   nothing yet, you get your message back.
 - **Old messages:** the window shows the newest 300. All of them, with their photos, stay in the database until
   you delete the chat, so a long agent run can make that file large.
-- **Tools:** each one he uses is a line in the chat. Click it to see what it told him.
+- **Tools:** each one he uses is a line in the chat. Click it to see what it told him. It only tells what belongs to that tool:
+  a move tells where he is now, and a photo from where it was taken. His battery is in `get_status`, and is only
+  mentioned after a move if it is low.
 - **Photos:** the model only gets the newest one, unless you raise `MaxPhotos`. You keep them all.
 - **Safety:** his reflexes and speed limits are in the library, so they work here too. Without agent
   mode, he stops after 50 steps in a row and waits for you. The model can't change his volume.

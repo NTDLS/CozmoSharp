@@ -1,12 +1,19 @@
 using Cozmos.Api;
 using Cozmos.Api.Events;
+using Cozmos.Api.Jobs;
 using Cozmos.Api.Mcp;
+using Cozmos.Library;
+using Cozmos.Library.Face;
+using Cozmos.Library.Protocol;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using System.Net;
 using System.Net.Sockets;
+using System.Reflection;
 using System.Text.Json;
 
 namespace Cozmos.Tests
@@ -127,6 +134,50 @@ namespace Cozmos.Tests
             Assert.Contains("not connected", status);
             Assert.DoesNotContain("come here", status);
             Assert.Contains("come here", GetText(await Call(client, "get_events", "{}")));
+        }
+
+        [TestMethod]
+        public async Task OnlyTellsWhatBelongsToTheTool()
+        {
+            const string Place = "heading 0 degrees, position x 120 y 0 mm";
+            CozmoRobot robot = MakeConnectedRobot();
+            EventLog events = new EventLog(NullLogger<EventLog>.Instance);
+            JobRunner jobs = new JobRunner(robot, events);
+            CozmoActions actions = new CozmoActions(robot, jobs, events, new ApiSettings());
+            CozmoTools tools = new CozmoTools(actions, events, new ToolText(actions, events));
+
+            Assert.AreEqual("Head to 10 degrees: His head is at 10 degrees.", GetText(await tools.MoveHead(10)));
+            Assert.AreEqual("Emotion: He looks Happy.", GetText(await tools.SetEmotion(Emotion.Happy)));
+            Assert.AreEqual($"Stopped.\nNow: {Place}. He is on his charger.", await tools.Stop());
+            Assert.StartsWith($"Now: {Place}, head 10 degrees, arm 45 mm, looks Happy, battery 4.8 V, on his charger", tools.GetStatus());
+            Assert.AreEqual($"Photo.\nTaken from: {Place}, head 10 degrees.", new ToolText(actions, events).DescribePhoto("Photo."));
+        }
+
+        /// <summary>He only looks connected. Nothing is sent, and his sensors never change.</summary>
+        private static CozmoRobot MakeConnectedRobot()
+        {
+            using MemoryStream stream = new MemoryStream();
+            using BinaryWriter writer = new BinaryWriter(stream);
+            float head = float.DegreesToRadians(10);
+            writer.Write(new byte[12]);
+            foreach (float value in new[] { 120f, -0.3f, 0, -0.001f, 0, 0, 0, head, 0, 0, 0, 0, 0, 0, 0, 4.8f })
+            {
+                writer.Write(value);
+            }
+            writer.Write(0x1000u);  // on his charger
+            writer.Write(new byte[8]);
+
+            Connection connection = new Connection(new IPEndPoint(IPAddress.Loopback, 5599));
+            SetField(connection, "_lastContact", TimeSpan.FromHours(1));  // so that contact is never lost
+            CozmoRobot robot = new CozmoRobot();
+            SetField(robot, "_connection", connection);
+            SetField(robot, "_sensors", SensorState.FromBytes(stream.ToArray()));
+            return robot;
+        }
+
+        private static void SetField(object target, string name, object value)
+        {
+            target.GetType().GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(target, value);
         }
 
         [TestMethod]

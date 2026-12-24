@@ -5,8 +5,9 @@ using Cozmos.Api.Replies;
 namespace Cozmos.Api.Mcp
 {
     /// <summary>
-    /// Writes the short text that every tool returns: what happened, how he is now, and what
-    /// else happened since the last call. This is all that the LLM knows about him.
+    /// Writes the short text that every tool returns: what happened, what belongs to it (such as where he is
+    /// after a move), and the news since the last call. An LLM talks about whatever it reads, so with the
+    /// battery in every answer, it would talk about the battery all the time.
     /// </summary>
     public class ToolText
     {
@@ -31,8 +32,36 @@ namespace Cozmos.Api.Mcp
 
         public string Describe(string whatHappened)
         {
-            return string.Join("\n", new[] { whatHappened, DescribeStatus(), DescribeNewEvents() }
-                .Where(line => line != ""));
+            return Join(whatHappened, DescribeNewEvents());
+        }
+
+        /// <summary>For a move: also tells where he is now. While he still moves, that would be old at once.</summary>
+        public async Task<string> DescribeMove(Task<Job> action)
+        {
+            Job job = await action;
+            return job.IsRunning ? Describe(DescribeJob(job)) : DescribeMove(DescribeJob(job));
+        }
+
+        public string DescribeMove(string whatHappened)
+        {
+            return Join(whatHappened, DescribePlace(), DescribeNewEvents());
+        }
+
+        /// <summary>For a photo: also tells from where he took it.</summary>
+        public string DescribePhoto(string whatHappened)
+        {
+            return Join(whatHappened, DescribeView(), DescribeNewEvents());
+        }
+
+        /// <summary>Everything about him.</summary>
+        public string DescribeAll()
+        {
+            return Join(DescribeStatus(), DescribeNewEvents());
+        }
+
+        private static string Join(params string[] lines)
+        {
+            return string.Join("\n", lines.Where(line => line != ""));
         }
 
         public static string DescribeEvent(CozmoEvent e)
@@ -47,6 +76,38 @@ namespace Cozmos.Api.Mcp
                 : $"{job.Name}: {job.Message}.";
         }
 
+        /// <summary>Where he is, and what matters for the next move.</summary>
+        private string DescribePlace()
+        {
+            StatusReply status = _actions.GetStatus();
+            if (!status.IsConnected)
+            {
+                return "Now: not connected.";
+            }
+
+            string text = $"Now: {DescribePosition(status)}.";
+            if (status.IsOnCharger == true)
+            {
+                text += " He is on his charger.";
+            }
+            if (status.IsBatteryLow)
+            {
+                text += " His battery is low.";
+            }
+            return text;
+        }
+
+        private string DescribeView()
+        {
+            StatusReply status = _actions.GetStatus();
+            return status.IsConnected ? $"Taken from: {DescribePosition(status)}, head {status.HeadDegrees} degrees." : "";
+        }
+
+        private static string DescribePosition(StatusReply status)
+        {
+            return $"heading {status.HeadingDegrees} degrees, position x {status.PositionXMm} y {status.PositionYMm} mm";
+        }
+
         private string DescribeStatus()
         {
             StatusReply status = _actions.GetStatus();
@@ -57,8 +118,7 @@ namespace Cozmos.Api.Mcp
 
             List<string> facts = new List<string>
             {
-                $"heading {status.HeadingDegrees} degrees",
-                $"position x {status.PositionXMm} y {status.PositionYMm} mm",
+                DescribePosition(status),
                 $"head {status.HeadDegrees} degrees",
                 $"arm {status.ArmHeightMm} mm",
                 $"looks {status.Emotion}",

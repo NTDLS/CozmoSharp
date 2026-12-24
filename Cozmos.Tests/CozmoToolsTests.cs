@@ -99,6 +99,32 @@ namespace Cozmos.Tests
         }
 
         [TestMethod]
+        [DataRow(0x0u, false, "Now: heading 0 degrees, position x 120 y 0 mm.")]
+        [DataRow(0x1000u, true, "Now: heading 0 degrees, position x 120 y 0 mm. You are on your charger. Your battery is low.")]
+        public void OnlyTellsWhatBelongsToTheTool(uint status, bool isBatteryLow, string expectedPlace)
+        {
+            SensorState sensors = MakeSensors(status);
+            Assert.AreEqual(expectedPlace, CozmoTools.DescribePlace(sensors, isBatteryLow));
+            Assert.AreEqual("Taken from: heading 0 degrees, position x 120 y 0 mm, head 10 degrees.", CozmoTools.DescribeView(sensors));
+        }
+
+        /// <summary>With tiny negative numbers, which should not show as "-0".</summary>
+        private static SensorState MakeSensors(uint status)
+        {
+            using MemoryStream stream = new MemoryStream();
+            using BinaryWriter writer = new BinaryWriter(stream);
+            float head = float.DegreesToRadians(10);
+            writer.Write(new byte[12]);
+            foreach (float value in new[] { 120f, -0.3f, 0, -0.001f, 0, 0, 0, head, 0, 0, 0, 0, 0, 0, 0, 4.8f })
+            {
+                writer.Write(value);
+            }
+            writer.Write(status);
+            writer.Write(new byte[8]);
+            return SensorState.FromBytes(stream.ToArray());
+        }
+
+        [TestMethod]
         public void OnlyMentionsToolsThatExist()
         {
             string[] names = GetTools().Select(tool => tool.GetProperty("name").GetString()!).ToArray();

@@ -69,14 +69,16 @@ Every tool answers with a short text, for example:
 
 ```
 Drive 500 mm: Moved 320 mm, then stopped: edge detected.
-Now: heading 87 degrees, position x 320 y 4 mm, head 0 degrees, arm 32 mm, looks Curious, battery 3.9 V, cannot drive: edge detected.
+Now: heading 87 degrees, position x 320 y 4 mm.
 Since the last call:
 14:03:12 Started: edge detected
 14:03:15 Heard: come back here
 ```
 
 - **First line:** what really happened.
-- **Now:** how he is.
+- **The next line** is only there if it belongs to the tool. After a move it is where he is now, and whether he is on his
+  charger or his battery is low. With a photo it is from where he took it. Everything else, such as his battery
+  voltage, is only in `get_status`.
 - **Since the last call:** news that the LLM has not seen yet. It is told only once, but `get_events` still has it.
 
 A problem starts with `Error:` and says what to do.

@@ -52,7 +52,9 @@ namespace Cozmos.Agent.Tools
 
         // ---------------------------------------------------------------- Senses
 
-        [Description("How you are right now. Every other tool also tells this, so you rarely need it.")]
+        [Description("Your battery, your charger, what keeps you from driving, your head and arm, and where you are. The other tools " +
+            "only tell what they changed. Use it before you drive or turn for the first time, to know if you are on your " +
+            "charger. After that you rarely need it.")]
         public Task<ToolResult> GetStatus()
         {
             return Task.FromResult(new ToolResult(DescribeStatus()));
@@ -66,7 +68,7 @@ namespace Cozmos.Agent.Tools
             return Run(cancel, () =>
             {
                 Photo photo = _robot.TakePhotoWithDirection();
-                return new ToolResult("Photo taken.", PhotoSheet.Draw(new List<Photo> { photo }, photo.HeadingDegrees));
+                return new ToolResult($"Photo taken.\n{DescribeView()}", PhotoSheet.Draw(new List<Photo> { photo }, photo.HeadingDegrees));
             });
         }
 
@@ -97,7 +99,7 @@ namespace Cozmos.Agent.Tools
             // Unlike the other tools this also works without his body, to wait until he gets it back.
             CheckRange("seconds", seconds, 1, MaxWaitSeconds);
             ToolResult result = await _watcher.WaitAsync(TimeSpan.FromSeconds(seconds), watchForMovement, cancel);
-            return new ToolResult($"{result.Text}\n{DescribeStatus()}", result.Photo);
+            return result.Photo == null ? result : new ToolResult($"{result.Text}\n{DescribeView()}", result.Photo);
         }
 
         // ---------------------------------------------------------------- Cubes
@@ -110,7 +112,7 @@ namespace Cozmos.Agent.Tools
             [Description("Which cube to look for. Leave it out for any cube.")] Cube? cube = null,
             CancellationToken cancel = default)
         {
-            return Run(cancel, () => new ToolResult(_robot.FindCube(cube).Message));
+            return Run(cancel, () => DescribeMove(_robot.FindCube(cube).Message));
         }
 
         [Description("The only good way to pick up a cube. Do not try it with drive and move_arm. You find the cube " +
@@ -120,13 +122,13 @@ namespace Cozmos.Agent.Tools
             [Description("Which cube to pick up. Leave it out for any cube.")] Cube? cube = null,
             CancellationToken cancel = default)
         {
-            return Run(cancel, () => new ToolResult(_robot.PickUpCube(cube).Message));
+            return Run(cancel, () => DescribeMove(_robot.PickUpCube(cube).Message));
         }
 
         [Description("Lowers the cube that you hold, and then backs away 60 mm. You CANNOT sense an edge behind you.")]
         public Task<ToolResult> PutDownCube(CancellationToken cancel = default)
         {
-            return Run(cancel, () => new ToolResult(_robot.PutDownCube().Message));
+            return Run(cancel, () => DescribeMove(_robot.PutDownCube().Message));
         }
 
         // ---------------------------------------------------------------- Moves
@@ -140,7 +142,7 @@ namespace Cozmos.Agent.Tools
             CancellationToken cancel = default)
         {
             CheckRange("distanceMm", distanceMm, MinDistanceMm, MaxDistanceMm);
-            return Run(cancel, () => new ToolResult(_robot.DriveDistance(distanceMm, speed).Message));
+            return Run(cancel, () => DescribeMove(_robot.DriveDistance(distanceMm, speed).Message));
         }
 
         [Description("Turns on the spot. This is also how you look to the side.")]
@@ -150,7 +152,7 @@ namespace Cozmos.Agent.Tools
             CancellationToken cancel = default)
         {
             CheckRange("degrees", degrees, -MaxTurnDegrees, MaxTurnDegrees);
-            return Run(cancel, () => new ToolResult(_robot.Turn(degrees, speed).Message));
+            return Run(cancel, () => DescribeMove(_robot.Turn(degrees, speed).Message));
         }
 
         [Description("Tilts your head to an angle, which also aims your camera.")]
@@ -277,13 +279,13 @@ namespace Cozmos.Agent.Tools
         {
             // Not with Run, because this also has to work without his body.
             _robot.Stop();
-            return Task.FromResult(new ToolResult($"You stopped everything.\n{DescribeStatus()}") { EmergencyReason = reason });
+            return Task.FromResult(new ToolResult("You stopped everything.") { EmergencyReason = reason });
         }
 
         // ---------------------------------------------------------------- Running them
 
         /// <summary>
-        /// Does the work in the background, so that the window stays alive, and adds how he is afterward.
+        /// Does the work in the background, so that the window stays alive.
         /// If the user stops it, Cozmo stops as well.
         /// </summary>
         private async Task<ToolResult> Run(CancellationToken cancel, Func<ToolResult> work)
@@ -296,8 +298,7 @@ namespace Cozmos.Agent.Tools
             Task<ToolResult> task = Task.Run(work, CancellationToken.None);
             try
             {
-                ToolResult result = await task.WaitAsync(cancel);
-                return new ToolResult($"{result.Text}\n{DescribeStatus()}", result.Photo);
+                return await task.WaitAsync(cancel);
             }
             catch (OperationCanceledException) when (cancel.IsCancellationRequested)
             {
@@ -334,16 +335,65 @@ namespace Cozmos.Agent.Tools
             while (!(Math.Abs(value - previous) < 0.5f) && DateTime.UtcNow < end);
 
             string problem = Math.Abs(value - target) <= CloseEnough ? "" : $", and did not get to {target}. Something may block it";
-            return new ToolResult($"{part} is at {value:F0} {unit}{problem}.");
+            return new ToolResult($"{part} is at {Round(value)} {unit}{problem}.");
         }
 
         // ---------------------------------------------------------------- Describing
 
-        private static ToolResult Describe(ScanResult scan)
+        // Each tool only tells what it is about. A model talks about whatever it reads, so with the battery in
+        // every answer, it would talk about the battery all the time.
+
+        private ToolResult Describe(ScanResult scan)
         {
-            return new ToolResult(scan.Message + ".", scan.Photos.Count == 0 ? null : scan.DrawSheet());
+            return new ToolResult($"{scan.Message}.\n{DescribeView()}", scan.Photos.Count == 0 ? null : scan.DrawSheet());
         }
 
+        private ToolResult DescribeMove(string message)
+        {
+            SensorState? sensors = _robot.Sensors;
+            return new ToolResult(sensors == null ? message : $"{message}\n{DescribePlace(sensors, _robot.IsBatteryLow)}");
+        }
+
+        private string DescribeView()
+        {
+            SensorState? sensors = _robot.Sensors;
+            return sensors == null ? "" : DescribeView(sensors);
+        }
+
+        /// <summary>After a move: where he is now, and what matters for the next move.</summary>
+        public static string DescribePlace(SensorState sensors, bool isBatteryLow)
+        {
+            string text = $"Now: {DescribePosition(sensors)}.";
+            if (sensors.IsOnCharger)
+            {
+                text += " You are on your charger.";
+            }
+            if (isBatteryLow)
+            {
+                text += " Your battery is low.";
+            }
+            return text;
+        }
+
+        /// <summary>With a photo: from where he took it, and which way he looked.</summary>
+        public static string DescribeView(SensorState sensors)
+        {
+            return $"Taken from: {DescribePosition(sensors)}, head {Round(sensors.HeadAngleDegrees)} degrees.";
+        }
+
+        private static string DescribePosition(SensorState sensors)
+        {
+            return $"heading {Round(sensors.HeadingDegrees)} degrees, " +
+                $"position x {Round(sensors.PositionXMm)} y {Round(sensors.PositionYMm)} mm";
+        }
+
+        /// <summary>To a whole number, because a tiny negative one would otherwise show as "-0".</summary>
+        private static int Round(float value)
+        {
+            return (int)MathF.Round(value);
+        }
+
+        /// <summary>Everything, for get_status.</summary>
         private string DescribeStatus()
         {
             SensorState? sensors = _robot.Sensors;
@@ -354,10 +404,9 @@ namespace Cozmos.Agent.Tools
 
             List<string> facts = new List<string>
             {
-                $"heading {sensors.HeadingDegrees:F0} degrees",
-                $"position x {sensors.PositionXMm:F0} y {sensors.PositionYMm:F0} mm",
-                $"head {sensors.HeadAngleDegrees:F0} degrees",
-                $"arm {sensors.ArmHeightMm:F0} mm",
+                DescribePosition(sensors),
+                $"head {Round(sensors.HeadAngleDegrees)} degrees",
+                $"arm {Round(sensors.ArmHeightMm)} mm",
                 $"battery {sensors.BatteryVolts:F2} V" + (_robot.IsBatteryLow ? " (LOW, you need your charger soon)" : "")
             };
             if (sensors.IsOnCharger)

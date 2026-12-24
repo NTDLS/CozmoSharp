@@ -48,11 +48,12 @@ namespace Cozmos.Api.Mcp
         // ---------------------------------------------------------------- Senses
 
         [McpServerTool(Name = "get_status", ReadOnly = true)]
-        [Description("How Cozmo is right now, and what happened since your last call. Every other tool " +
-            "also returns this, so only use it to check on him.")]
+        [Description("How Cozmo is right now: his battery, his charger, what keeps him from driving, his head and arm, " +
+            "where he is, and what he is still busy with. The other tools only tell what they changed. Use it before he " +
+            "drives or turns for the first time, to know if he is on his charger. After that you rarely need it.")]
         public string GetStatus()
         {
-            return _text.Describe("");
+            return _text.DescribeAll();
         }
 
         [McpServerTool(Name = "get_events", ReadOnly = true)]
@@ -103,7 +104,7 @@ namespace Cozmos.Api.Mcp
             [Description("Which cube to look for. Leave it out for any cube.")] Cube? cube = null,
             CancellationToken cancel = default)
         {
-            return Answer(() => _text.Describe(_actions.FindCube(cube, cancel)));
+            return Answer(() => _text.DescribeMove(_actions.FindCube(cube, cancel)));
         }
 
         [McpServerTool(Name = "pick_up_cube")]
@@ -114,14 +115,14 @@ namespace Cozmos.Api.Mcp
             [Description("Which cube to pick up. Leave it out for any cube.")] Cube? cube = null,
             CancellationToken cancel = default)
         {
-            return Answer(() => _text.Describe(_actions.PickUpCube(cube, cancel)));
+            return Answer(() => _text.DescribeMove(_actions.PickUpCube(cube, cancel)));
         }
 
         [McpServerTool(Name = "put_down_cube")]
         [Description("Lowers the cube that he holds, and then backs away 60 mm. He CANNOT sense an edge behind him.")]
         public Task<CallToolResult> PutDownCube(CancellationToken cancel = default)
         {
-            return Answer(() => _text.Describe(_actions.PutDownCube(cancel)));
+            return Answer(() => _text.DescribeMove(_actions.PutDownCube(cancel)));
         }
 
         private Task<CallToolResult> Scan(bool fullCircle, CancellationToken cancel)
@@ -146,7 +147,7 @@ namespace Cozmos.Api.Mcp
             [Description(BackgroundText)] bool background = false,
             CancellationToken cancel = default)
         {
-            return Answer(() => _text.Describe(_actions.Drive(distanceMm, speed, background, cancel)));
+            return Answer(() => _text.DescribeMove(_actions.Drive(distanceMm, speed, background, cancel)));
         }
 
         [McpServerTool(Name = "turn")]
@@ -158,7 +159,7 @@ namespace Cozmos.Api.Mcp
             [Description(BackgroundText)] bool background = false,
             CancellationToken cancel = default)
         {
-            return Answer(() => _text.Describe(_actions.Turn(degrees, speed, background, cancel)));
+            return Answer(() => _text.DescribeMove(_actions.Turn(degrees, speed, background, cancel)));
         }
 
         [McpServerTool(Name = "move_head", Idempotent = true)]
@@ -198,7 +199,7 @@ namespace Cozmos.Api.Mcp
         public async Task<string> Stop()
         {
             await _actions.Stop();
-            return _text.Describe("Stopped.");
+            return _text.DescribeMove("Stopped.");
         }
 
         // ---------------------------------------------------------------- Expressions
@@ -321,7 +322,7 @@ namespace Cozmos.Api.Mcp
             try
             {
                 (string text, byte[]? jpeg) = await action();
-                CallToolResult result = CreateResult(_text.Describe(text));
+                CallToolResult result = CreateResult(_text.DescribePhoto(text));
                 if (jpeg != null)
                 {
                     result.Content.Add(ImageContentBlock.FromBytes(jpeg, "image/jpeg"));
