@@ -40,7 +40,7 @@ namespace Cozmos.Library
         /// <summary>A bright picture that never moves could leave marks on his screen.</summary>
         public const float MaxShowSeconds = 60;
 
-        private static readonly TimeSpan PhotoTimeout = TimeSpan.FromSeconds(2);
+        private static readonly TimeSpan PhotoTimeout = Camera.StartupTime + TimeSpan.FromSeconds(2);
 
         /// <summary>Enough for his head to get from one end to the other.</summary>
         private static readonly TimeSpan HeadTime = TimeSpan.FromSeconds(1);

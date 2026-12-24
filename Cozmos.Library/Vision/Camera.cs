@@ -13,6 +13,12 @@ namespace Cozmos.Library.Vision
         public const int Width = 320;
         public const int Height = 240;
 
+        /// <summary>
+        /// His first pictures are damaged or have the wrong brightness, so nobody gets to see them.
+        /// We measured up to 1.7 seconds.
+        /// </summary>
+        public static readonly TimeSpan StartupTime = TimeSpan.FromSeconds(3);
+
         private readonly Action<Packet> _send;
         private readonly ImageAssembler _assembler = new ImageAssembler();
         private readonly AutoBrightness _brightness = new AutoBrightness();
@@ -48,6 +54,7 @@ namespace Cozmos.Library.Vision
 
         public void Start()
         {
+            _clock.Restart();
             _send(Commands.EnableCamera());
             _send(Commands.EnableColorImages());
             _send(Commands.SetCameraLight(_brightness.Gain, _brightness.ExposureMs));
@@ -88,7 +95,10 @@ namespace Cozmos.Library.Vision
             if (picture != null)
             {
                 AdjustBrightness(picture);
-                SaveLatest(picture);
+                if (_clock.Elapsed >= StartupTime)
+                {
+                    SaveLatest(picture);
+                }
             }
         }
 

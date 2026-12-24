@@ -104,7 +104,7 @@ Pictures and text stay for up to 60 seconds, to protect his screen.
 | Member | What it does |
 |---|---|
 | `TakePhoto()` | Waits for the next picture and returns it as a JPEG file, 320 x 240. |
-| `LatestJpeg` | The newest picture, or null. This never waits. |
+| `LatestJpeg` | The newest picture, or null. This never waits. It is null for the first 3 seconds after connecting, because his first pictures are bad. |
 | `IsHeadlightOn` | True while his infrared light is on, because it is too dark. |
 | `TakePhotoWithDirection()` | A `Photo`: the JPEG file, and which way he was looking. |
 | `ScanSides()` | Takes photos ahead, left and right, and turns back. Returns a `ScanResult`. |
