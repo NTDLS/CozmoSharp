@@ -27,7 +27,6 @@ namespace Cozmos.Chat
             volumeLabel = new Label();
             volumeBar = new TrackBar();
             robotLabel = new Label();
-            personalityLabel = new Label();
             personalityList = new ComboBox();
             webView = new Microsoft.Web.WebView2.WinForms.WebView2();
             messageTextBox = new TextBox();
@@ -156,15 +155,6 @@ namespace Cozmos.Chat
             robotLabel.TabIndex = 6;
             robotLabel.Text = "Not connected";
             robotLabel.TextAlign = ContentAlignment.MiddleLeft;
-            // 
-            // personalityLabel
-            // 
-            personalityLabel.AutoSize = true;
-            personalityLabel.Location = new Point(1035, 141);
-            personalityLabel.Name = "personalityLabel";
-            personalityLabel.Size = new Size(68, 15);
-            personalityLabel.TabIndex = 0;
-            personalityLabel.Text = "Personality:";
             // 
             // personalityList
             // 
@@ -465,7 +455,6 @@ namespace Cozmos.Chat
             Controls.Add(statusStrip1);
             Controls.Add(volumeLabel);
             Controls.Add(volumeBar);
-            Controls.Add(personalityLabel);
             Controls.Add(robotLabel);
             Controls.Add(personalityList);
             MinimumSize = new Size(700, 500);
@@ -513,7 +502,6 @@ namespace Cozmos.Chat
         private Label volumeLabel;
         private TrackBar volumeBar;
         private Label robotLabel;
-        private Label personalityLabel;
         private ComboBox personalityList;
         private Microsoft.Web.WebView2.WinForms.WebView2 webView;
         private TextBox messageTextBox;
