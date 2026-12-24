@@ -99,42 +99,6 @@ namespace Cozmos.Chat
 
         // ---------------------------------------------------------------- Cozmo
 
-        private async void ConnectButton_Click(object? sender, EventArgs e)
-        {
-            // Both can take a few seconds, so they run in the background to keep the window alive.
-            connectButton.Enabled = false;
-            if (robotTimer.Enabled)
-            {
-                robotTimer.Stop();
-                await Task.Run(_robot.Disconnect);
-                ShowDisconnected();
-            }
-            else
-            {
-                robotLabel.Text = "Connecting...";
-                try
-                {
-                    await Task.Run(_robot.Connect);
-                    connectButton.Text = "Disconnect";
-                    robotTimer.Start();
-                }
-                catch (CozmoException exception)
-                {
-                    ShowDisconnected();
-                    toolStripStatusLabel.Text = exception.Message;
-                }
-            }
-            connectButton.Enabled = true;
-        }
-
-        private void ShowDisconnected()
-        {
-            connectButton.Text = "Connect";
-            robotLabel.Text = "Not connected";
-            cameraPicture.Image = null;
-            _shownJpeg = null;
-        }
-
         private void VolumeBar_ValueChanged(object? sender, EventArgs e)
         {
             SetVolume();
@@ -504,6 +468,53 @@ namespace Cozmos.Chat
         {
             string line = text.Split('\n')[0].Trim();
             return line.Length <= MaxTitleLength ? line : line[..MaxTitleLength] + "...";
+        }
+
+        private async void connectToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            // Both can take a few seconds, so they run in the background to keep the window alive.
+            connectToolStripMenuItem.Enabled = false;
+            disconnectToolStripMenuItem.Enabled = false;
+
+            robotLabel.Text = "Connecting...";
+            try
+            {
+                await Task.Run(_robot.Connect);
+                robotTimer.Start();
+
+                disconnectToolStripMenuItem.Enabled = true;
+            }
+            catch (CozmoException exception)
+            {
+                ShowDisconnected();
+                toolStripStatusLabel.Text = exception.Message;
+            }
+
+        }
+
+        private async void disconnectToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            robotTimer.Stop();
+            await Task.Run(_robot.Disconnect);
+            ShowDisconnected();
+        }
+
+        private void ShowDisconnected()
+        {
+            robotLabel.Text = "Not connected";
+            cameraPicture.Image = null;
+            _shownJpeg = null;
+
+            connectToolStripMenuItem.Enabled = true;
+            disconnectToolStripMenuItem.Enabled = false;
+        }
+
+        private async void exitToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            robotTimer.Stop();
+            await Task.Run(_robot.Disconnect);
+            ShowDisconnected();
+            this.Close();
         }
     }
 }

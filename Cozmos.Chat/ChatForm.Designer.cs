@@ -25,7 +25,6 @@ namespace Cozmos.Chat
             cameraPicture = new PictureBox();
             volumeLabel = new Label();
             volumeBar = new TrackBar();
-            connectButton = new Button();
             robotLabel = new Label();
             personalityLabel = new Label();
             personalityList = new ComboBox();
@@ -39,18 +38,48 @@ namespace Cozmos.Chat
             robotTimer = new System.Windows.Forms.Timer(components);
             statusStrip1 = new StatusStrip();
             toolStripStatusLabel = new ToolStripStatusLabel();
+            splitContainer1 = new SplitContainer();
+            splitContainer3 = new SplitContainer();
+            splitContainer2 = new SplitContainer();
+            splitContainer4 = new SplitContainer();
+            sensorList = new ListView();
+            nameColumn = new ColumnHeader();
+            valueColumn = new ColumnHeader();
+            menuStrip1 = new MenuStrip();
+            cosmoToolStripMenuItem = new ToolStripMenuItem();
+            connectToolStripMenuItem = new ToolStripMenuItem();
+            disconnectToolStripMenuItem = new ToolStripMenuItem();
+            toolStripSeparator1 = new ToolStripSeparator();
+            exitToolStripMenuItem = new ToolStripMenuItem();
             ((System.ComponentModel.ISupportInitialize)cameraPicture).BeginInit();
             ((System.ComponentModel.ISupportInitialize)volumeBar).BeginInit();
             ((System.ComponentModel.ISupportInitialize)webView).BeginInit();
             statusStrip1.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)splitContainer1).BeginInit();
+            splitContainer1.Panel1.SuspendLayout();
+            splitContainer1.Panel2.SuspendLayout();
+            splitContainer1.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)splitContainer3).BeginInit();
+            splitContainer3.Panel1.SuspendLayout();
+            splitContainer3.Panel2.SuspendLayout();
+            splitContainer3.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)splitContainer2).BeginInit();
+            splitContainer2.Panel1.SuspendLayout();
+            splitContainer2.Panel2.SuspendLayout();
+            splitContainer2.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)splitContainer4).BeginInit();
+            splitContainer4.Panel1.SuspendLayout();
+            splitContainer4.Panel2.SuspendLayout();
+            splitContainer4.SuspendLayout();
+            menuStrip1.SuspendLayout();
             SuspendLayout();
             // 
             // newButton
             // 
             newButton.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            newButton.Location = new Point(1090, 383);
+            newButton.Location = new Point(314, 604);
             newButton.Name = "newButton";
-            newButton.Size = new Size(236, 32);
+            newButton.Size = new Size(84, 32);
             newButton.TabIndex = 0;
             newButton.Text = "New chat";
             newButton.UseVisualStyleBackColor = true;
@@ -58,18 +87,18 @@ namespace Cozmos.Chat
             // 
             // sessionList
             // 
-            sessionList.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            sessionList.Dock = DockStyle.Fill;
             sessionList.IntegralHeight = false;
-            sessionList.Location = new Point(43, 126);
+            sessionList.Location = new Point(0, 0);
             sessionList.Name = "sessionList";
-            sessionList.Size = new Size(236, 372);
+            sessionList.Size = new Size(243, 327);
             sessionList.TabIndex = 1;
             sessionList.SelectedIndexChanged += SessionList_SelectedIndexChanged;
             // 
             // renameButton
             // 
             renameButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            renameButton.Location = new Point(1074, 177);
+            renameButton.Location = new Point(46, 604);
             renameButton.Name = "renameButton";
             renameButton.Size = new Size(100, 32);
             renameButton.TabIndex = 2;
@@ -80,7 +109,7 @@ namespace Cozmos.Chat
             // deleteButton
             // 
             deleteButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            deleteButton.Location = new Point(1180, 177);
+            deleteButton.Location = new Point(171, 604);
             deleteButton.Name = "deleteButton";
             deleteButton.Size = new Size(100, 32);
             deleteButton.TabIndex = 3;
@@ -90,11 +119,11 @@ namespace Cozmos.Chat
             // 
             // cameraPicture
             // 
-            cameraPicture.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             cameraPicture.BackColor = Color.Black;
-            cameraPicture.Location = new Point(1074, 177);
+            cameraPicture.Dock = DockStyle.Fill;
+            cameraPicture.Location = new Point(0, 0);
             cameraPicture.Name = "cameraPicture";
-            cameraPicture.Size = new Size(206, 155);
+            cameraPicture.Size = new Size(243, 205);
             cameraPicture.SizeMode = PictureBoxSizeMode.Zoom;
             cameraPicture.TabIndex = 4;
             cameraPicture.TabStop = false;
@@ -102,7 +131,7 @@ namespace Cozmos.Chat
             // volumeLabel
             // 
             volumeLabel.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            volumeLabel.Location = new Point(1071, 177);
+            volumeLabel.Location = new Point(966, 600);
             volumeLabel.Name = "volumeLabel";
             volumeLabel.Size = new Size(84, 28);
             volumeLabel.TabIndex = 5;
@@ -113,7 +142,7 @@ namespace Cozmos.Chat
             // 
             volumeBar.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             volumeBar.AutoSize = false;
-            volumeBar.Location = new Point(1156, 177);
+            volumeBar.Location = new Point(966, 631);
             volumeBar.Maximum = 100;
             volumeBar.Name = "volumeBar";
             volumeBar.Size = new Size(128, 28);
@@ -121,21 +150,10 @@ namespace Cozmos.Chat
             volumeBar.TickStyle = TickStyle.None;
             volumeBar.ValueChanged += VolumeBar_ValueChanged;
             // 
-            // connectButton
-            // 
-            connectButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            connectButton.Location = new Point(1074, 177);
-            connectButton.Name = "connectButton";
-            connectButton.Size = new Size(100, 32);
-            connectButton.TabIndex = 5;
-            connectButton.Text = "Connect";
-            connectButton.UseVisualStyleBackColor = true;
-            connectButton.Click += ConnectButton_Click;
-            // 
             // robotLabel
             // 
             robotLabel.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            robotLabel.Location = new Point(1180, 177);
+            robotLabel.Location = new Point(990, 631);
             robotLabel.Name = "robotLabel";
             robotLabel.Size = new Size(106, 32);
             robotLabel.TabIndex = 6;
@@ -145,7 +163,7 @@ namespace Cozmos.Chat
             // personalityLabel
             // 
             personalityLabel.AutoSize = true;
-            personalityLabel.Location = new Point(379, 104);
+            personalityLabel.Location = new Point(755, 595);
             personalityLabel.Name = "personalityLabel";
             personalityLabel.Size = new Size(68, 15);
             personalityLabel.TabIndex = 0;
@@ -154,7 +172,7 @@ namespace Cozmos.Chat
             // personalityList
             // 
             personalityList.DropDownStyle = ComboBoxStyle.DropDownList;
-            personalityList.Location = new Point(552, 63);
+            personalityList.Location = new Point(755, 613);
             personalityList.Name = "personalityList";
             personalityList.Size = new Size(180, 23);
             personalityList.TabIndex = 0;
@@ -162,7 +180,7 @@ namespace Cozmos.Chat
             // 
             // personalitiesButton
             // 
-            personalitiesButton.Location = new Point(758, 54);
+            personalitiesButton.Location = new Point(510, 604);
             personalitiesButton.Name = "personalitiesButton";
             personalitiesButton.Size = new Size(120, 32);
             personalitiesButton.TabIndex = 1;
@@ -173,7 +191,7 @@ namespace Cozmos.Chat
             // settingsButton
             // 
             settingsButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            settingsButton.Location = new Point(1002, 87);
+            settingsButton.Location = new Point(404, 604);
             settingsButton.Name = "settingsButton";
             settingsButton.Size = new Size(100, 32);
             settingsButton.TabIndex = 2;
@@ -186,9 +204,10 @@ namespace Cozmos.Chat
             webView.AllowExternalDrop = false;
             webView.CreationProperties = null;
             webView.DefaultBackgroundColor = Color.White;
-            webView.Location = new Point(358, 138);
+            webView.Dock = DockStyle.Fill;
+            webView.Location = new Point(0, 0);
             webView.Name = "webView";
-            webView.Size = new Size(620, 314);
+            webView.Size = new Size(410, 271);
             webView.TabIndex = 3;
             webView.ZoomFactor = 1D;
             // 
@@ -196,19 +215,19 @@ namespace Cozmos.Chat
             // 
             messageTextBox.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             messageTextBox.Font = new Font("Segoe UI", 11F);
-            messageTextBox.Location = new Point(402, 458);
+            messageTextBox.Location = new Point(23, 121);
             messageTextBox.Multiline = true;
             messageTextBox.Name = "messageTextBox";
             messageTextBox.PlaceholderText = "Say something to Cozmo";
             messageTextBox.ScrollBars = ScrollBars.Vertical;
-            messageTextBox.Size = new Size(610, 75);
+            messageTextBox.Size = new Size(319, 75);
             messageTextBox.TabIndex = 0;
             messageTextBox.KeyDown += MessageTextBox_KeyDown;
             // 
             // sendButton
             // 
             sendButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            sendButton.Location = new Point(1048, 456);
+            sendButton.Location = new Point(263, 213);
             sendButton.Name = "sendButton";
             sendButton.Size = new Size(100, 32);
             sendButton.TabIndex = 1;
@@ -219,7 +238,7 @@ namespace Cozmos.Chat
             // agentCheckBox
             // 
             agentCheckBox.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            agentCheckBox.Location = new Point(1064, 509);
+            agentCheckBox.Location = new Point(1111, 613);
             agentCheckBox.Name = "agentCheckBox";
             agentCheckBox.Size = new Size(104, 24);
             agentCheckBox.TabIndex = 2;
@@ -249,29 +268,166 @@ namespace Cozmos.Chat
             toolStripStatusLabel.Size = new Size(39, 17);
             toolStripStatusLabel.Text = "Ready";
             // 
+            // splitContainer1
+            // 
+            splitContainer1.FixedPanel = FixedPanel.Panel1;
+            splitContainer1.Location = new Point(46, 43);
+            splitContainer1.Name = "splitContainer1";
+            // 
+            // splitContainer1.Panel1
+            // 
+            splitContainer1.Panel1.Controls.Add(splitContainer3);
+            // 
+            // splitContainer1.Panel2
+            // 
+            splitContainer1.Panel2.Controls.Add(splitContainer2);
+            splitContainer1.Size = new Size(896, 536);
+            splitContainer1.SplitterDistance = 243;
+            splitContainer1.TabIndex = 8;
+            // 
+            // splitContainer3
+            // 
+            splitContainer3.Dock = DockStyle.Fill;
+            splitContainer3.FixedPanel = FixedPanel.Panel2;
+            splitContainer3.Location = new Point(0, 0);
+            splitContainer3.Name = "splitContainer3";
+            splitContainer3.Orientation = Orientation.Horizontal;
+            // 
+            // splitContainer3.Panel1
+            // 
+            splitContainer3.Panel1.Controls.Add(sessionList);
+            // 
+            // splitContainer3.Panel2
+            // 
+            splitContainer3.Panel2.Controls.Add(cameraPicture);
+            splitContainer3.Size = new Size(243, 536);
+            splitContainer3.SplitterDistance = 327;
+            splitContainer3.TabIndex = 9;
+            // 
+            // splitContainer2
+            // 
+            splitContainer2.Dock = DockStyle.Fill;
+            splitContainer2.FixedPanel = FixedPanel.Panel2;
+            splitContainer2.Location = new Point(0, 0);
+            splitContainer2.Name = "splitContainer2";
+            // 
+            // splitContainer2.Panel1
+            // 
+            splitContainer2.Panel1.Controls.Add(splitContainer4);
+            // 
+            // splitContainer2.Panel2
+            // 
+            splitContainer2.Panel2.Controls.Add(sensorList);
+            splitContainer2.Size = new Size(649, 536);
+            splitContainer2.SplitterDistance = 410;
+            splitContainer2.TabIndex = 0;
+            // 
+            // splitContainer4
+            // 
+            splitContainer4.Dock = DockStyle.Fill;
+            splitContainer4.FixedPanel = FixedPanel.Panel2;
+            splitContainer4.Location = new Point(0, 0);
+            splitContainer4.Name = "splitContainer4";
+            splitContainer4.Orientation = Orientation.Horizontal;
+            // 
+            // splitContainer4.Panel1
+            // 
+            splitContainer4.Panel1.Controls.Add(webView);
+            // 
+            // splitContainer4.Panel2
+            // 
+            splitContainer4.Panel2.Controls.Add(messageTextBox);
+            splitContainer4.Panel2.Controls.Add(sendButton);
+            splitContainer4.Size = new Size(410, 536);
+            splitContainer4.SplitterDistance = 271;
+            splitContainer4.TabIndex = 0;
+            // 
+            // sensorList
+            // 
+            sensorList.Columns.AddRange(new ColumnHeader[] { nameColumn, valueColumn });
+            sensorList.Dock = DockStyle.Fill;
+            sensorList.FullRowSelect = true;
+            sensorList.HeaderStyle = ColumnHeaderStyle.Nonclickable;
+            sensorList.Location = new Point(0, 0);
+            sensorList.Name = "sensorList";
+            sensorList.Size = new Size(235, 536);
+            sensorList.TabIndex = 1;
+            sensorList.UseCompatibleStateImageBehavior = false;
+            sensorList.View = View.Details;
+            // 
+            // nameColumn
+            // 
+            nameColumn.Text = "Sensor";
+            nameColumn.Width = 120;
+            // 
+            // valueColumn
+            // 
+            valueColumn.Text = "Value";
+            valueColumn.Width = 200;
+            // 
+            // menuStrip1
+            // 
+            menuStrip1.Items.AddRange(new ToolStripItem[] { cosmoToolStripMenuItem });
+            menuStrip1.Location = new Point(0, 0);
+            menuStrip1.Name = "menuStrip1";
+            menuStrip1.Size = new Size(1488, 24);
+            menuStrip1.TabIndex = 9;
+            menuStrip1.Text = "menuStrip1";
+            // 
+            // cosmoToolStripMenuItem
+            // 
+            cosmoToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { connectToolStripMenuItem, disconnectToolStripMenuItem, toolStripSeparator1, exitToolStripMenuItem });
+            cosmoToolStripMenuItem.Name = "cosmoToolStripMenuItem";
+            cosmoToolStripMenuItem.Size = new Size(57, 20);
+            cosmoToolStripMenuItem.Text = "Cosmo";
+            // 
+            // connectToolStripMenuItem
+            // 
+            connectToolStripMenuItem.Name = "connectToolStripMenuItem";
+            connectToolStripMenuItem.Size = new Size(180, 22);
+            connectToolStripMenuItem.Text = "Connect";
+            connectToolStripMenuItem.Click += connectToolStripMenuItem_Click;
+            // 
+            // disconnectToolStripMenuItem
+            // 
+            disconnectToolStripMenuItem.Enabled = false;
+            disconnectToolStripMenuItem.Name = "disconnectToolStripMenuItem";
+            disconnectToolStripMenuItem.Size = new Size(180, 22);
+            disconnectToolStripMenuItem.Text = "Disconnect";
+            disconnectToolStripMenuItem.Click += disconnectToolStripMenuItem_Click;
+            // 
+            // toolStripSeparator1
+            // 
+            toolStripSeparator1.Name = "toolStripSeparator1";
+            toolStripSeparator1.Size = new Size(177, 6);
+            // 
+            // exitToolStripMenuItem
+            // 
+            exitToolStripMenuItem.Name = "exitToolStripMenuItem";
+            exitToolStripMenuItem.Size = new Size(180, 22);
+            exitToolStripMenuItem.Text = "Exit";
+            exitToolStripMenuItem.Click += exitToolStripMenuItem_Click;
+            // 
             // ChatForm
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(1488, 661);
+            Controls.Add(renameButton);
+            Controls.Add(deleteButton);
+            Controls.Add(personalitiesButton);
+            Controls.Add(splitContainer1);
             Controls.Add(statusStrip1);
+            Controls.Add(menuStrip1);
             Controls.Add(newButton);
             Controls.Add(agentCheckBox);
-            Controls.Add(renameButton);
-            Controls.Add(sessionList);
-            Controls.Add(deleteButton);
-            Controls.Add(cameraPicture);
-            Controls.Add(sendButton);
             Controls.Add(volumeLabel);
-            Controls.Add(messageTextBox);
             Controls.Add(volumeBar);
             Controls.Add(personalityLabel);
-            Controls.Add(connectButton);
-            Controls.Add(webView);
             Controls.Add(robotLabel);
             Controls.Add(settingsButton);
             Controls.Add(personalityList);
-            Controls.Add(personalitiesButton);
+            MainMenuStrip = menuStrip1;
             MinimumSize = new Size(700, 500);
             Name = "ChatForm";
             StartPosition = FormStartPosition.CenterScreen;
@@ -284,6 +440,25 @@ namespace Cozmos.Chat
             ((System.ComponentModel.ISupportInitialize)webView).EndInit();
             statusStrip1.ResumeLayout(false);
             statusStrip1.PerformLayout();
+            splitContainer1.Panel1.ResumeLayout(false);
+            splitContainer1.Panel2.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)splitContainer1).EndInit();
+            splitContainer1.ResumeLayout(false);
+            splitContainer3.Panel1.ResumeLayout(false);
+            splitContainer3.Panel2.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)splitContainer3).EndInit();
+            splitContainer3.ResumeLayout(false);
+            splitContainer2.Panel1.ResumeLayout(false);
+            splitContainer2.Panel2.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)splitContainer2).EndInit();
+            splitContainer2.ResumeLayout(false);
+            splitContainer4.Panel1.ResumeLayout(false);
+            splitContainer4.Panel2.ResumeLayout(false);
+            splitContainer4.Panel2.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)splitContainer4).EndInit();
+            splitContainer4.ResumeLayout(false);
+            menuStrip1.ResumeLayout(false);
+            menuStrip1.PerformLayout();
             ResumeLayout(false);
             PerformLayout();
         }
@@ -296,7 +471,6 @@ namespace Cozmos.Chat
         private PictureBox cameraPicture;
         private Label volumeLabel;
         private TrackBar volumeBar;
-        private Button connectButton;
         private Label robotLabel;
         private Label personalityLabel;
         private ComboBox personalityList;
@@ -310,5 +484,18 @@ namespace Cozmos.Chat
         private System.Windows.Forms.Timer robotTimer;
         private StatusStrip statusStrip1;
         private ToolStripStatusLabel toolStripStatusLabel;
+        private SplitContainer splitContainer1;
+        private SplitContainer splitContainer3;
+        private SplitContainer splitContainer2;
+        private SplitContainer splitContainer4;
+        private ListView sensorList;
+        private ColumnHeader nameColumn;
+        private ColumnHeader valueColumn;
+        private MenuStrip menuStrip1;
+        private ToolStripMenuItem cosmoToolStripMenuItem;
+        private ToolStripMenuItem connectToolStripMenuItem;
+        private ToolStripMenuItem disconnectToolStripMenuItem;
+        private ToolStripSeparator toolStripSeparator1;
+        private ToolStripMenuItem exitToolStripMenuItem;
     }
 }
