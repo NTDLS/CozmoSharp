@@ -333,7 +333,7 @@ namespace Cozmos.Chat
             _conversation ??= CreateConversation(
                 _database.AddSession(MakeTitle(text), (int)personalityList.SelectedValue!));
             ChatMessage? lastMessage = _conversation.Messages.LastOrDefault();
-            bool isAgent = agentCheckBox.Checked;
+            bool isAgent = toolStripMenuItemAgent.Checked;
 
             _stopReply = new CancellationTokenSource();
             SetControlsEnabled(false);
@@ -434,7 +434,7 @@ namespace Cozmos.Chat
         {
             toolStripButtonNewChat.Enabled = enabled;
             sessionList.Enabled = enabled;
-            agentCheckBox.Enabled = enabled;
+            toolStripMenuItemAgent.Enabled = enabled;
             messageTextBox.PlaceholderText = enabled ? "Say something to Cozmo" : "Press Enter to tell him something while he is busy";
             sendButton.Text = enabled ? "Send" : "STOP";
             sendButton.BackColor = enabled ? SystemColors.Control : Color.OrangeRed;
@@ -526,6 +526,19 @@ namespace Cozmos.Chat
             ShowPersonalities();
             ShowSessions();
             OpenSession(sessionList.SelectedItem as Session);
+        }
+
+        private void toolStripMenuItemChat_Click(object sender, EventArgs e)
+        {
+            toolStripMenuItemChat.Checked = true;
+            toolStripMenuItemAgent.Checked = false;
+
+        }
+
+        private void toolStripMenuItemAgent_Click(object sender, EventArgs e)
+        {
+            toolStripMenuItemChat.Checked = false;
+            toolStripMenuItemAgent.Checked = true;
         }
     }
 }

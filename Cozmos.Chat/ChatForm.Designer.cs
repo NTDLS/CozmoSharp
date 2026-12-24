@@ -32,7 +32,6 @@ namespace Cozmos.Chat
             webView = new Microsoft.Web.WebView2.WinForms.WebView2();
             messageTextBox = new TextBox();
             sendButton = new Button();
-            agentCheckBox = new CheckBox();
             drawTimer = new System.Windows.Forms.Timer(components);
             robotTimer = new System.Windows.Forms.Timer(components);
             statusStrip1 = new StatusStrip();
@@ -52,6 +51,12 @@ namespace Cozmos.Chat
             toolStripButtonPersonalities = new ToolStripButton();
             toolStripButtonSettings = new ToolStripButton();
             toolStripSplitButton1 = new ToolStripSplitButton();
+            toolStripMenuItemChat = new ToolStripMenuItem();
+            toolStripMenuItemAgent = new ToolStripMenuItem();
+            toolStripButtonToggleSessionList = new ToolStripButton();
+            toolStripButtonToggleSensors = new ToolStripButton();
+            toolStripSeparator2 = new ToolStripSeparator();
+            toolStripSeparator3 = new ToolStripSeparator();
             sessionMenu.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)cameraPicture).BeginInit();
             ((System.ComponentModel.ISupportInitialize)volumeBar).BeginInit();
@@ -123,7 +128,7 @@ namespace Cozmos.Chat
             // volumeLabel
             // 
             volumeLabel.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            volumeLabel.Location = new Point(966, 600);
+            volumeLabel.Location = new Point(1012, 461);
             volumeLabel.Name = "volumeLabel";
             volumeLabel.Size = new Size(84, 28);
             volumeLabel.TabIndex = 5;
@@ -134,7 +139,7 @@ namespace Cozmos.Chat
             // 
             volumeBar.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             volumeBar.AutoSize = false;
-            volumeBar.Location = new Point(966, 631);
+            volumeBar.Location = new Point(1012, 492);
             volumeBar.Maximum = 100;
             volumeBar.Name = "volumeBar";
             volumeBar.Size = new Size(128, 28);
@@ -205,16 +210,6 @@ namespace Cozmos.Chat
             sendButton.Text = "Send";
             sendButton.UseVisualStyleBackColor = true;
             sendButton.Click += SendButton_Click;
-            // 
-            // agentCheckBox
-            // 
-            agentCheckBox.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            agentCheckBox.Location = new Point(1111, 613);
-            agentCheckBox.Name = "agentCheckBox";
-            agentCheckBox.Size = new Size(104, 24);
-            agentCheckBox.TabIndex = 2;
-            agentCheckBox.Text = "Agent mode";
-            agentCheckBox.UseVisualStyleBackColor = true;
             // 
             // drawTimer
             // 
@@ -339,7 +334,7 @@ namespace Cozmos.Chat
             // toolStrip1
             // 
             toolStrip1.ImageScalingSize = new Size(24, 24);
-            toolStrip1.Items.AddRange(new ToolStripItem[] { toolStripButtonConnect, toolStripButtonDisconnect, toolStripSeparator1, toolStripButtonNewChat, toolStripButtonPersonalities, toolStripButtonSettings, toolStripSplitButton1 });
+            toolStrip1.Items.AddRange(new ToolStripItem[] { toolStripButtonConnect, toolStripButtonDisconnect, toolStripSeparator1, toolStripButtonNewChat, toolStripSplitButton1, toolStripSeparator2, toolStripButtonToggleSessionList, toolStripButtonToggleSensors, toolStripSeparator3, toolStripButtonPersonalities, toolStripButtonSettings });
             toolStrip1.Location = new Point(0, 0);
             toolStrip1.Name = "toolStrip1";
             toolStrip1.Size = new Size(1488, 31);
@@ -407,11 +402,58 @@ namespace Cozmos.Chat
             // toolStripSplitButton1
             // 
             toolStripSplitButton1.DisplayStyle = ToolStripItemDisplayStyle.Image;
+            toolStripSplitButton1.DropDownItems.AddRange(new ToolStripItem[] { toolStripMenuItemChat, toolStripMenuItemAgent });
             toolStripSplitButton1.Image = (Image)resources.GetObject("toolStripSplitButton1.Image");
             toolStripSplitButton1.ImageTransparentColor = Color.Magenta;
             toolStripSplitButton1.Name = "toolStripSplitButton1";
             toolStripSplitButton1.Size = new Size(40, 28);
             toolStripSplitButton1.Text = "toolStripSplitButton1";
+            // 
+            // toolStripMenuItemChat
+            // 
+            toolStripMenuItemChat.Checked = true;
+            toolStripMenuItemChat.CheckState = CheckState.Checked;
+            toolStripMenuItemChat.Name = "toolStripMenuItemChat";
+            toolStripMenuItemChat.Size = new Size(106, 22);
+            toolStripMenuItemChat.Text = "Chat";
+            toolStripMenuItemChat.Click += toolStripMenuItemChat_Click;
+            // 
+            // toolStripMenuItemAgent
+            // 
+            toolStripMenuItemAgent.Name = "toolStripMenuItemAgent";
+            toolStripMenuItemAgent.Size = new Size(106, 22);
+            toolStripMenuItemAgent.Text = "Agent";
+            toolStripMenuItemAgent.Click += toolStripMenuItemAgent_Click;
+            // 
+            // toolStripButtonToggleSessionList
+            // 
+            toolStripButtonToggleSessionList.DisplayStyle = ToolStripItemDisplayStyle.Image;
+            toolStripButtonToggleSessionList.Image = (Image)resources.GetObject("toolStripButtonToggleSessionList.Image");
+            toolStripButtonToggleSessionList.ImageTransparentColor = Color.Magenta;
+            toolStripButtonToggleSessionList.Name = "toolStripButtonToggleSessionList";
+            toolStripButtonToggleSessionList.Size = new Size(28, 28);
+            toolStripButtonToggleSessionList.Text = "Toggle Session List";
+            toolStripButtonToggleSessionList.ToolTipText = "Toggle Session List";
+            // 
+            // toolStripButtonToggleSensors
+            // 
+            toolStripButtonToggleSensors.DisplayStyle = ToolStripItemDisplayStyle.Image;
+            toolStripButtonToggleSensors.Image = (Image)resources.GetObject("toolStripButtonToggleSensors.Image");
+            toolStripButtonToggleSensors.ImageTransparentColor = Color.Magenta;
+            toolStripButtonToggleSensors.Name = "toolStripButtonToggleSensors";
+            toolStripButtonToggleSensors.Size = new Size(28, 28);
+            toolStripButtonToggleSensors.Text = "Toggle Sensors";
+            toolStripButtonToggleSensors.ToolTipText = "Toggle Sensors";
+            // 
+            // toolStripSeparator2
+            // 
+            toolStripSeparator2.Name = "toolStripSeparator2";
+            toolStripSeparator2.Size = new Size(6, 31);
+            // 
+            // toolStripSeparator3
+            // 
+            toolStripSeparator3.Name = "toolStripSeparator3";
+            toolStripSeparator3.Size = new Size(6, 31);
             // 
             // ChatForm
             // 
@@ -421,7 +463,6 @@ namespace Cozmos.Chat
             Controls.Add(toolStrip1);
             Controls.Add(splitContainer1);
             Controls.Add(statusStrip1);
-            Controls.Add(agentCheckBox);
             Controls.Add(volumeLabel);
             Controls.Add(volumeBar);
             Controls.Add(personalityLabel);
@@ -477,7 +518,6 @@ namespace Cozmos.Chat
         private Microsoft.Web.WebView2.WinForms.WebView2 webView;
         private TextBox messageTextBox;
         private Button sendButton;
-        private CheckBox agentCheckBox;
         private System.Windows.Forms.Timer drawTimer;
         private System.Windows.Forms.Timer robotTimer;
         private StatusStrip statusStrip1;
@@ -497,5 +537,11 @@ namespace Cozmos.Chat
         private ToolStripButton toolStripButtonPersonalities;
         private ToolStripSeparator toolStripSeparator1;
         private ToolStripSplitButton toolStripSplitButton1;
+        private ToolStripMenuItem toolStripMenuItemChat;
+        private ToolStripMenuItem toolStripMenuItemAgent;
+        private ToolStripSeparator toolStripSeparator2;
+        private ToolStripButton toolStripButtonToggleSessionList;
+        private ToolStripButton toolStripButtonToggleSensors;
+        private ToolStripSeparator toolStripSeparator3;
     }
 }
