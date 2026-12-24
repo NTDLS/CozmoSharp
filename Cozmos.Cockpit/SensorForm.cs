@@ -1,6 +1,6 @@
 using Cozmos.Library;
 
-namespace Cozmos.WinForms
+namespace Cozmos.Cockpit
 {
     /// <summary>A watch window that shows every sensor reading, ten times a second.</summary>
     public partial class SensorForm : Form

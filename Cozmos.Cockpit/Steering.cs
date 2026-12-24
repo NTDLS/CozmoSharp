@@ -1,6 +1,6 @@
 using Cozmos.Library;
 
-namespace Cozmos.WinForms
+namespace Cozmos.Cockpit
 {
     /// <summary>
     /// Turns held keys and buttons into wheel speeds.

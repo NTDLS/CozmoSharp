@@ -1,7 +1,7 @@
 # Cozmos.Chat
 
 A Windows app to chat with Cozmo, and to let him do things: "find a cube and pick it up". It talks
-straight to your own model server and to Cozmo, so it needs no web API and no MCP.
+straight to your own model server and to Cozmo.
 
 In agent mode he goes on until you stop him: "guard my desk from the cat".
 
@@ -11,7 +11,7 @@ In agent mode he goes on until you stop him: "guard my desk from the cat".
 2. Click **Settings...**, and type the address of your vLLM server, for example `http://192.168.1.50:8000`.
    Add the API key if the server has one.
 3. Click **Find models**, choose one, and click **OK**.
-4. Join Cozmo's Wi-Fi network and click **Connect**. Close the API and the other app first, because only
+4. Join Cozmo's Wi-Fi network and click **Connect**. Close Cozmos.Cockpit first, because only
    one program can control him. Without Cozmo you can still chat.
 5. Click **New chat**, and choose his personality.
 6. Type a message. Enter sends it, and Shift+Enter starts a new line.

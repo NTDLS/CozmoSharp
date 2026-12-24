@@ -1,5 +1,5 @@
 using Cozmos.Library;
-using Cozmos.WinForms;
+using Cozmos.Cockpit;
 
 namespace Cozmos.Tests
 {

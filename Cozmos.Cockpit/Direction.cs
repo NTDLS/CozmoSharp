@@ -1,4 +1,4 @@
-namespace Cozmos.WinForms
+namespace Cozmos.Cockpit
 {
     public enum Direction
     {

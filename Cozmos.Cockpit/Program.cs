@@ -1,4 +1,4 @@
-namespace Cozmos.WinForms
+namespace Cozmos.Cockpit
 {
     internal static class Program
     {

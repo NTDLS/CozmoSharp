@@ -7,15 +7,11 @@ Cozmos.Tests/bin/
 
 Cozmos.Tests/obj/
 
-Cozmos.WinForms/bin/
+Cozmos.Cockpit/bin/
 
-Cozmos.WinForms/obj/
+Cozmos.Cockpit/obj/
 
 *.user
-
-Cozmos.Api/bin/
-
-Cozmos.Api/obj/
 
 .vs/
 

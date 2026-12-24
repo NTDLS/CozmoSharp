@@ -1,7 +1,7 @@
 # Cozmos.Library
 
-The library is the part that knows how to talk to Cozmo. The Windows app, the web API and the MCP
-all use it, so his safety rules are the same everywhere.
+The library is the part that knows how to talk to Cozmo. Cozmos.Chat and Cozmos.Cockpit
+both use it, so his safety rules are the same everywhere.
 
 - **Runs on:** Windows, .NET 10
 - **Needs:** the PC joined to Cozmo's own Wi-Fi network (`Cozmo_...`)
@@ -191,7 +191,7 @@ the first time if it is missing.
 | Compose another chirp | `Speech/Chirp.cs` and `Speech/ChirpMaker.cs` |
 | Send Cozmo a new kind of message | `Messages/MessageId.cs` and `Messages/Commands.cs` |
 
-New reactions, emotions, chirps and icons show up in the app, the API and the MCP by themselves.
+New reactions, emotions, chirps and icons show up in Cozmos.Cockpit and as tools in Cozmos.Chat by themselves.
 
 Run the tests, which do not need Cozmo, with:
 

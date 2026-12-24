@@ -5,7 +5,7 @@ using Cozmos.Library.Reactions;
 using Cozmos.Library.Speech;
 using Icon = Cozmos.Library.Face.Icon;  // Windows also has something called Icon
 
-namespace Cozmos.WinForms
+namespace Cozmos.Cockpit
 {
     public partial class MainForm : Form
     {

@@ -13,6 +13,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- For PretendModelServer, which is a small web server. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Update="TestData\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
@@ -22,10 +27,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Cozmos.Agent\Cozmos.Agent.csproj" />
-    <ProjectReference Include="..\Cozmos.Api\Cozmos.Api.csproj" />
     <ProjectReference Include="..\Cozmos.Chat\Cozmos.Chat.csproj" />
     <ProjectReference Include="..\Cozmos.Library\Cozmos.Library.csproj" />
-    <ProjectReference Include="..\Cozmos.WinForms\Cozmos.WinForms.csproj" />
+    <ProjectReference Include="..\Cozmos.Cockpit\Cozmos.Cockpit.csproj" />
   </ItemGroup>
 
 </Project>
