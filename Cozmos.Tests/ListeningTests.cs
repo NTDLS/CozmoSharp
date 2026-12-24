@@ -1,6 +1,6 @@
+using Cozmos.Library.Listening;
 using System.Speech.AudioFormat;
 using System.Speech.Synthesis;
-using Cozmos.Library.Listening;
 
 namespace Cozmos.Tests
 {

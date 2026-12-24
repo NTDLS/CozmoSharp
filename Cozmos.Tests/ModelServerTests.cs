@@ -76,6 +76,19 @@ namespace Cozmos.Tests
         }
 
         [TestMethod]
+        public async Task OnlySendsATemperatureThatWasSet()
+        {
+            await using PretendModelServer pretend = await PretendModelServer.StartAsync();
+            pretend.AnswerWith(PretendModelServer.Text("Hi"));
+            await AskAsync(pretend);
+            pretend.AnswerWith(PretendModelServer.Text("Hi"));
+            await AskAsync(pretend, temperature: 0.7m);
+
+            Assert.IsFalse(pretend.Requests[0].TryGetProperty("temperature", out _));
+            Assert.AreEqual(0.7m, pretend.Requests[1].GetProperty("temperature").GetDecimal());
+        }
+
+        [TestMethod]
         [DataRow("""{"error":{"message":"No room"}}""")]
         [DataRow("""{"object":"error","message":"No room"}""")]
         [DataRow("No room")]
@@ -138,14 +151,24 @@ namespace Cozmos.Tests
             Assert.ThrowsExactly<ModelException>(() => new ModelServer(new ModelSettings { ServerUrl = address }));
         }
 
-        private async Task<List<ReplyPiece>> AskAsync(PretendModelServer pretend, bool enableThinking = false)
+        private async Task<List<ReplyPiece>> AskAsync(
+            PretendModelServer pretend, bool enableThinking = false, decimal? temperature = null)
         {
-            ModelSettings settings = new ModelSettings { ServerUrl = pretend.Url, ApiKey = "secret", ModelName = "small", ReasoningEffort = "high" };
+            ModelSettings settings = new ModelSettings
+            {
+                ServerUrl = pretend.Url,
+                ApiKey = "secret",
+                ModelName = "small",
+                ReasoningEffort = "high",
+                Temperature = temperature
+            };
             using ModelServer server = new ModelServer(settings);
             List<ReplyPiece> pieces = new List<ReplyPiece>();
             ModelRequest request = new ModelRequest
             {
-                Messages = new List<ModelMessage> { new ModelMessage("user", "Hello") }, MaxNewTokens = 700, EnableThinking = enableThinking
+                Messages = new List<ModelMessage> { new ModelMessage("user", "Hello") },
+                MaxNewTokens = 700,
+                EnableThinking = enableThinking
             };
             await foreach (ReplyPiece piece in server.AskAsync(request, TestContext.CancellationToken))
             {

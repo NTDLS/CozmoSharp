@@ -1,10 +1,10 @@
-using System.ComponentModel;
-using System.Drawing;
 using Cozmos.Library;
 using Cozmos.Library.Face;
 using Cozmos.Library.Reactions;
 using Cozmos.Library.Speech;
 using Cozmos.Library.Vision;
+using System.ComponentModel;
+using System.Drawing;
 using Icon = Cozmos.Library.Face.Icon;  // Windows also has something called Icon
 
 namespace Cozmos.Agent.Tools

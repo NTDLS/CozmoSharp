@@ -17,6 +17,7 @@ namespace Cozmos.Chat
 
         private void InitializeComponent()
         {
+            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(PersonalitiesForm));
             personalityList = new ListBox();
             addButton = new Button();
             deleteButton = new Button();
@@ -31,7 +32,6 @@ namespace Cozmos.Chat
             // 
             personalityList.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left;
             personalityList.IntegralHeight = false;
-            personalityList.ItemHeight = 15;
             personalityList.Location = new Point(12, 12);
             personalityList.Name = "personalityList";
             personalityList.Size = new Size(206, 397);
@@ -65,6 +65,8 @@ namespace Cozmos.Chat
             nameLabel.AutoSize = true;
             nameLabel.Location = new Point(230, 15);
             nameLabel.Name = "nameLabel";
+            nameLabel.Size = new Size(42, 15);
+            nameLabel.TabIndex = 3;
             nameLabel.Text = "Name:";
             // 
             // nameTextBox
@@ -80,6 +82,8 @@ namespace Cozmos.Chat
             promptLabel.AutoSize = true;
             promptLabel.Location = new Point(230, 46);
             promptLabel.Name = "promptLabel";
+            promptLabel.Size = new Size(284, 15);
+            promptLabel.TabIndex = 4;
             promptLabel.Text = "Who he is and how he behaves (the system prompt):";
             // 
             // promptTextBox
@@ -96,13 +100,13 @@ namespace Cozmos.Chat
             // closeButton
             // 
             closeButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+            closeButton.DialogResult = DialogResult.OK;
             closeButton.Location = new Point(612, 417);
             closeButton.Name = "closeButton";
             closeButton.Size = new Size(100, 32);
             closeButton.TabIndex = 5;
             closeButton.Text = "Close";
             closeButton.UseVisualStyleBackColor = true;
-            closeButton.DialogResult = DialogResult.OK;
             // 
             // PersonalitiesForm
             // 
@@ -117,13 +121,14 @@ namespace Cozmos.Chat
             Controls.Add(promptLabel);
             Controls.Add(promptTextBox);
             Controls.Add(closeButton);
-            MinimumSize = new Size(560, 300);
-            FormClosing += PersonalitiesForm_FormClosing;
+            Icon = (Icon)resources.GetObject("$this.Icon");
             MinimizeBox = false;
+            MinimumSize = new Size(560, 300);
             Name = "PersonalitiesForm";
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.CenterParent;
             Text = "Personalities";
+            FormClosing += PersonalitiesForm_FormClosing;
             ResumeLayout(false);
             PerformLayout();
         }

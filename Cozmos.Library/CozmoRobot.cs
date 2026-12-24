@@ -1,15 +1,15 @@
-using System.Diagnostics;
-using System.Drawing;
-using System.Net;
-using System.Net.Sockets;
-using System.Text;
-using System.Text.Json;
 using Cozmos.Library.Face;
 using Cozmos.Library.Messages;
 using Cozmos.Library.Protocol;
 using Cozmos.Library.Reactions;
 using Cozmos.Library.Speech;
 using Cozmos.Library.Vision;
+using System.Diagnostics;
+using System.Drawing;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Text.Json;
 using Icon = Cozmos.Library.Face.Icon;  // Windows also has something called Icon
 
 namespace Cozmos.Library

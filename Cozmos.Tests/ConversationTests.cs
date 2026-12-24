@@ -1,5 +1,3 @@
-using System.Text;
-using System.Text.Json;
 using Cozmos.Agent;
 using Cozmos.Agent.Model;
 using Cozmos.Agent.Storage;
@@ -7,6 +5,8 @@ using Cozmos.Agent.Tools;
 using Cozmos.Chat;
 using Microsoft.Data.Sqlite;
 using NTDLS.SqliteDapperWrapper;
+using System.Text;
+using System.Text.Json;
 
 namespace Cozmos.Tests
 {
@@ -502,8 +502,16 @@ namespace Cozmos.Tests
         {
             _database.SaveModelSettings(new ModelSettings
             {
-                ServerUrl = "http://server", ApiKey = "very-secret", ModelName = "small", EnableThinking = true,
-                ReasoningEffort = "xhigh", ContextLength = 1000, MaxNewTokens = 200, CompactionTarget = 900, MaxPhotos = 4
+                ServerUrl = "http://server",
+                ApiKey = "very-secret",
+                ModelName = "small",
+                EnableThinking = true,
+                ReasoningEffort = "xhigh",
+                Temperature = 0.7m,
+                ContextLength = 1000,
+                MaxNewTokens = 200,
+                CompactionTarget = 900,
+                MaxPhotos = 4
             });
 
             ModelSettings settings = new CozmoDatabase(DatabasePath).GetModelSettings();
@@ -511,6 +519,7 @@ namespace Cozmos.Tests
             Assert.AreEqual("very-secret", settings.ApiKey);
             Assert.IsTrue(settings.EnableThinking);
             Assert.AreEqual("xhigh", settings.ReasoningEffort);
+            Assert.AreEqual(0.7m, settings.Temperature);
             Assert.AreEqual(1000, settings.ContextLength);
             Assert.AreEqual(200, settings.MaxNewTokens);
             Assert.AreEqual(900, settings.CompactionTarget);
@@ -520,11 +529,21 @@ namespace Cozmos.Tests
         }
 
         [TestMethod]
+        public void LeavesTheTemperatureEmpty()
+        {
+            Assert.IsNull(_database.GetModelSettings().Temperature);
+            _database.SaveModelSettings(new ModelSettings { Temperature = 0 });
+            Assert.AreEqual(0m, _database.GetModelSettings().Temperature);
+            _database.SaveModelSettings(new ModelSettings());
+            Assert.IsNull(_database.GetModelSettings().Temperature);
+        }
+
+        [TestMethod]
         public void RemembersTheVolume()
         {
-            Assert.AreEqual(5, _database.GetVolume(5));
-            _database.SaveVolume(0);
-            Assert.AreEqual(0, new CozmoDatabase(DatabasePath).GetVolume(5));
+            Assert.AreEqual(5, _database.GetAppSettings().Volume);
+            _database.SaveAppSettings(new AppSettings { Volume = 0 });
+            Assert.AreEqual(0, new CozmoDatabase(DatabasePath).GetAppSettings().Volume);
         }
 
         [TestMethod]
@@ -532,7 +551,8 @@ namespace Cozmos.Tests
         {
             string html = ChatPage.ToHtml(new ChatMessage
             {
-                Role = ChatMessage.Assistant, Text = "**Bold** <script>alert(1)</script>"
+                Role = ChatMessage.Assistant,
+                Text = "**Bold** <script>alert(1)</script>"
             });
             StringAssert.Contains(html, "<strong>Bold</strong>");
             Assert.DoesNotContain("<script>", html);
@@ -574,7 +594,11 @@ namespace Cozmos.Tests
         {
             return new ModelServer(new ModelSettings
             {
-                ServerUrl = pretend.Url, ModelName = "small", ContextLength = 12_000, MaxNewTokens = 4_000, CompactionTarget = 10_000,
+                ServerUrl = pretend.Url,
+                ModelName = "small",
+                ContextLength = 12_000,
+                MaxNewTokens = 4_000,
+                CompactionTarget = 10_000,
                 MaxPhotos = 2
             });
         }

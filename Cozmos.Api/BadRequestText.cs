@@ -1,7 +1,7 @@
-using System.Reflection;
 using Cozmos.Api.Replies;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using System.Reflection;
 
 namespace Cozmos.Api
 {

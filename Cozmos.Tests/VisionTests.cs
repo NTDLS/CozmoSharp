@@ -1,5 +1,5 @@
-using System.Security.Cryptography;
 using Cozmos.Library.Vision;
+using System.Security.Cryptography;
 
 namespace Cozmos.Tests
 {

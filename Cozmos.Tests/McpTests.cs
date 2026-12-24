@@ -1,5 +1,3 @@
-using System.Net.Sockets;
-using System.Text.Json;
 using Cozmos.Api;
 using Cozmos.Api.Events;
 using Cozmos.Api.Mcp;
@@ -8,6 +6,8 @@ using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using System.Net.Sockets;
+using System.Text.Json;
 
 namespace Cozmos.Tests
 {

@@ -28,6 +28,7 @@
         /// </summary>
         private void InitializeComponent()
         {
+            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(FormVolume));
             trackBarVolume = new TrackBar();
             buttonOk = new Button();
             buttonCancel = new Button();
@@ -72,9 +73,11 @@
             Controls.Add(buttonCancel);
             Controls.Add(buttonOk);
             Controls.Add(trackBarVolume);
+            FormBorderStyle = FormBorderStyle.FixedSingle;
+            Icon = (Icon)resources.GetObject("$this.Icon");
             Name = "FormVolume";
             StartPosition = FormStartPosition.CenterParent;
-            Text = "FormVolume";
+            Text = "Volume";
             ((System.ComponentModel.ISupportInitialize)trackBarVolume).EndInit();
             ResumeLayout(false);
             PerformLayout();

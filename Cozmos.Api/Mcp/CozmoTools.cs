@@ -1,5 +1,3 @@
-using System.ComponentModel;
-using System.ComponentModel.DataAnnotations;
 using Cozmos.Api.Events;
 using Cozmos.Api.Jobs;
 using Cozmos.Library;
@@ -9,6 +7,8 @@ using Cozmos.Library.Speech;
 using Cozmos.Library.Vision;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
 using Icon = Cozmos.Library.Face.Icon;  // the MCP package also has something called Icon
 
 namespace Cozmos.Api.Mcp
@@ -59,7 +59,7 @@ namespace Cozmos.Api.Mcp
         [Description("Earlier events, oldest first: words that somebody said to him (Heard), dangers, lost " +
             "contact, his charger, a low battery and finished jobs. New ones come with every tool by themselves.")]
         public string GetEvents(
-            [Description("How many, from 1 to 500.")] [Range(1, EventLog.MaxEvents)] int count = 20)
+            [Description("How many, from 1 to 500.")][Range(1, EventLog.MaxEvents)] int count = 20)
         {
             List<CozmoEvent> events = _events.GetAfter(0).TakeLast(count).ToList();
             return events.Count == 0 ? "Nothing has happened yet." : string.Join("\n", events.Select(ToolText.DescribeEvent));
@@ -253,9 +253,9 @@ namespace Cozmos.Api.Mcp
         [Description("Shows text or a symbol on his small screen, instead of his eyes. Without either, his eyes come " +
             "back right away.")]
         public Task<CallToolResult> Show(
-            [Description("Long text scrolls by.")] [StringLength(CozmoRobot.MaxTextLength)] string? text = null,
+            [Description("Long text scrolls by.")][StringLength(CozmoRobot.MaxTextLength)] string? text = null,
             Icon? icon = null,
-            [Description("From 1 to 60.")] [Range(1, CozmoRobot.MaxShowSeconds)] float seconds = 5)
+            [Description("From 1 to 60.")][Range(1, CozmoRobot.MaxShowSeconds)] float seconds = 5)
         {
             return Answer(() => ShowOnScreen(text, icon, seconds));
         }

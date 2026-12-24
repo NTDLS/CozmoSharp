@@ -1,6 +1,6 @@
-using System.Drawing;
 using Cozmos.Library.Face;
 using Cozmos.Library.Speech;
+using System.Drawing;
 
 namespace Cozmos.Library.Reactions
 {

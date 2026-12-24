@@ -1,7 +1,7 @@
-using System.Diagnostics;
 using Cozmos.Library.Face;
 using Cozmos.Library.Messages;
 using Cozmos.Library.Protocol;
+using System.Diagnostics;
 
 namespace Cozmos.Library
 {

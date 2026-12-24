@@ -19,6 +19,7 @@ namespace Cozmos.Chat
         private readonly CozmoRobot _robot = new CozmoRobot();
         private readonly Inbox _inbox = new Inbox();
         private readonly ToolBox _tools;
+        private readonly AppSettings _appSettings;
 
         /// <summary>The open conversation, or null for a new one that isn't saved yet.</summary>
         private Conversation? _conversation;
@@ -50,7 +51,8 @@ namespace Cozmos.Chat
             _webViewFolder = webViewFolder;
             _page = new ChatPage(webView);
             _tools = new ToolBox(new CozmoTools(_robot, _inbox));
-            toolStripProgressBarVolume.Value = Math.Clamp(database.GetVolume(_robot.VolumePercent), toolStripProgressBarVolume.Minimum, toolStripProgressBarVolume.Maximum);
+            _appSettings = database.GetAppSettings();
+            toolStripProgressBarVolume.Value = Math.Clamp(_appSettings.Volume, toolStripProgressBarVolume.Minimum, toolStripProgressBarVolume.Maximum);
             SetVolume();
         }
 
@@ -99,16 +101,17 @@ namespace Cozmos.Chat
         private void ChatForm_FormClosed(object? sender, FormClosedEventArgs e)
         {
             robotTimer.Stop();
-            _database.SaveVolume(toolStripProgressBarVolume.Value);
             _robot.Dispose();
         }
 
         // ---------------------------------------------------------------- Cozmo
 
-        /// <summary>He remembers it while he isn't connected.</summary>
+        /// <summary>Saved right away, so that it isn't lost if the app doesn't close normally.</summary>
         private void SetVolume()
         {
             _robot.VolumePercent = toolStripProgressBarVolume.Value;
+            _appSettings.Volume = toolStripProgressBarVolume.Value;
+            _database.SaveAppSettings(_appSettings);
             //volumeLabel.Text = $"Volume {toolStripProgressBarVolume.Value}%";
         }
 
@@ -253,8 +256,17 @@ namespace Cozmos.Chat
             SelectOpenSession();
             _isFillingLists = false;
 
+            ShowPersonality();
             ShowTokenCount();
             messageTextBox.Focus();
+        }
+
+        /// <summary>The one of the open chat, or the one that was chosen for a new chat.</summary>
+        private void ShowPersonality()
+        {
+            int? id = _conversation?.Session.PersonalityId ?? _newPersonalityId;
+            Personality? personality = _database.GetPersonalities().Find(item => item.Id == id);
+            toolStripStatusLabelPersonality.Text = "Personality: " + (personality?.Name ?? "none");
         }
 
         /// <summary>Returns null if the user cancels.</summary>
@@ -370,6 +382,7 @@ namespace Cozmos.Chat
                 {
                     return;
                 }
+                ShowPersonality();
             }
             _sending = SendAsync(text, settings);
         }
@@ -572,6 +585,7 @@ namespace Cozmos.Chat
             {
                 OpenSession(null);
                 _newPersonalityId = personalityId;
+                ShowPersonality();
             }
         }
 

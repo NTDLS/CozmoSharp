@@ -1,7 +1,6 @@
-using System.Drawing;
-using System.Drawing.Imaging;
 using Cozmos.Library;
 using Cozmos.Library.Vision;
+using System.Drawing.Imaging;
 
 namespace Cozmos.Tests
 {

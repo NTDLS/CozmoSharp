@@ -1,6 +1,7 @@
 using Cozmos.Agent.Model;
 using Cozmos.Agent.Storage;
 using NTDLS.WinFormsHelpers;
+using System.Globalization;
 
 namespace Cozmos.Chat
 {
@@ -20,6 +21,7 @@ namespace Cozmos.Chat
             modelList.Text = settings.ModelName;
             thinkingCheckBox.Checked = settings.EnableThinking;
             effortList.Text = settings.ReasoningEffort;
+            temperatureTextBox.Text = settings.Temperature?.ToString(CultureInfo.InvariantCulture);
             contextNumber.Value = Limit(contextNumber, settings.ContextLength);
             newTokensNumber.Value = Limit(newTokensNumber, settings.MaxNewTokens);
             compactionNumber.Value = Limit(compactionNumber, settings.CompactionTarget);
@@ -37,6 +39,7 @@ namespace Cozmos.Chat
             ModelName = modelList.Text.Trim(),
             EnableThinking = thinkingCheckBox.Checked,
             ReasoningEffort = effortList.Text.Trim(),
+            Temperature = ReadTemperature(),
             ContextLength = (int)contextNumber.Value,
             MaxNewTokens = (int)newTokensNumber.Value,
             CompactionTarget = (int)compactionNumber.Value,
@@ -61,8 +64,25 @@ namespace Cozmos.Chat
             return Math.Clamp(number, box.Minimum, box.Maximum);
         }
 
+        /// <summary>Null if it is empty, or not a number from 0 to 2. "0.7" and "0,7" are the same.</summary>
+        private decimal? ReadTemperature()
+        {
+            string text = temperatureTextBox.Text.Trim().Replace(',', '.');
+            bool isNumber = decimal.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal number);
+            return isNumber && number <= 2 ? number : null;
+        }
+
         private void SettingsForm_FormClosing(object? sender, FormClosingEventArgs e)
         {
+            if (DialogResult == DialogResult.OK && temperatureTextBox.Text.Trim() != "" && ReadTemperature() == null)
+            {
+                MessageBox.Show(this, "The temperature must be a number from 0 to 2, such as 0.7, or empty.",
+                    Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                temperatureTextBox.Focus();
+                e.Cancel = true;
+                return;
+            }
+
             // Otherwise a chat would be full before it is ever summarized.
             if (DialogResult == DialogResult.OK && compactionNumber.Value >= contextNumber.Value)
             {

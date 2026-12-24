@@ -1,5 +1,5 @@
-using System.Numerics;
 using OpenCvSharp;
+using System.Numerics;
 
 namespace Cozmos.Library.Vision
 {

@@ -1,6 +1,6 @@
-using System.Numerics;
 using Cozmos.Library;
 using Cozmos.Library.Vision;
+using System.Numerics;
 
 namespace Cozmos.Tests
 {

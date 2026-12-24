@@ -1,8 +1,8 @@
-using System.Globalization;
 using Cozmos.Api.Events;
 using Cozmos.Api.Jobs;
 using Cozmos.Api.Replies;
 using Microsoft.AspNetCore.Mvc;
+using System.Globalization;
 
 namespace Cozmos.Api.Controllers
 {

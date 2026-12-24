@@ -1,4 +1,3 @@
-using System.Drawing;
 using Cozmos.Api.Events;
 using Cozmos.Api.Jobs;
 using Cozmos.Api.Replies;
@@ -7,6 +6,7 @@ using Cozmos.Library.Face;
 using Cozmos.Library.Reactions;
 using Cozmos.Library.Speech;
 using Cozmos.Library.Vision;
+using System.Drawing;
 using Icon = Cozmos.Library.Face.Icon;  // Windows also has something called Icon
 
 namespace Cozmos.Api

@@ -70,6 +70,7 @@ namespace Cozmos.Agent.Model
                     messages = modelRequest.Messages.Select(message => message.ToJson()),
                     tools = modelRequest.Tools.Count == 0 ? null : modelRequest.Tools,
                     max_tokens = modelRequest.MaxNewTokens,
+                    temperature = Settings.Temperature,
                     stream = true,
                     stream_options = new { include_usage = true },
                     chat_template_kwargs = new { enable_thinking = modelRequest.EnableThinking },

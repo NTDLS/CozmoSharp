@@ -53,7 +53,7 @@ Check **Agent mode**, type a task, and press Enter. He works on it until you pre
 - **Photos:** the model only gets the newest one, unless you raise `MaxPhotos`. You keep them all.
 - **Safety:** his reflexes and speed limits are in the library, so they work here too. Without agent
   mode, he stops after 50 steps in a row and waits for you. The model can't change his volume.
-- **Volume:** the slider below his camera. It starts at 5%, works right away, also while he is busy, and is
+- **Volume:** click it in the toolbar. It starts at 5%, works right away, also while he is busy, and is
   remembered for the next time.
 - **Personalities** are the system prompts: who he is and how he behaves. `Cozmo` is the lively default.
   There are also `Grumpy Pirate`, `Marvin` (a gloomy genius) and `Curious Android`, and `Generic` has no character
@@ -67,12 +67,14 @@ Check **Agent mode**, type a task, and press Enter. He works on it until you pre
 
 ## Settings
 
-They are saved in the `Setting` table of the database.
+They are saved in the `Setting` table of the database. So is what the app itself remembers, such as the volume.
+To let it remember something else, add it to `AppSettings.cs`.
 
 | Name | Default | What it does |
 |---|---|---|
 | `EnableThinking` | no | Lets the model think before it answers |
 | `ReasoningEffort` | empty | How hard it thinks. Only sent while thinking is on. The model decides which words it knows |
+| `Temperature` | empty | How much the model varies its words, from 0 to 2. Empty leaves it to the server. Also used for summaries |
 | `ContextLength` | 60,000 | How many tokens a chat can take, including the next reply |
 | `MaxNewTokens` | 8,000 | How many tokens it can write in one reply, including its thoughts |
 | `CompactionTarget` | 50,000 | When a turn ends with more tokens than this, the older part is summarized |

@@ -6,7 +6,12 @@
     <Nullable>enable</Nullable>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationIcon>Multi.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Content Include="Multi.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Cozmos.Agent\Cozmos.Agent.csproj" />

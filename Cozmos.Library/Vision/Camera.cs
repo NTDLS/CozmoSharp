@@ -1,9 +1,9 @@
+using Cozmos.Library.Messages;
+using Cozmos.Library.Protocol;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
-using Cozmos.Library.Messages;
-using Cozmos.Library.Protocol;
 
 namespace Cozmos.Library.Vision
 {

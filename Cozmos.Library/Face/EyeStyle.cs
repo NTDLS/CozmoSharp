@@ -63,38 +63,62 @@ namespace Cozmos.Library.Face
                 case Emotion.Excited:
                     return new EyeStyle
                     {
-                        Width = 34, Height = 26, CornerRadius = 13, BottomLid = 0.45f, Bounce = 3,
-                        MinSecondsBetweenGlances = 0.5f, MaxSecondsBetweenGlances = 1.5f
+                        Width = 34,
+                        Height = 26,
+                        CornerRadius = 13,
+                        BottomLid = 0.45f,
+                        Bounce = 3,
+                        MinSecondsBetweenGlances = 0.5f,
+                        MaxSecondsBetweenGlances = 1.5f
                     };
 
                 case Emotion.Sad:
                     return new EyeStyle
                     {
-                        TopLid = 0.25f, TopLidSlant = -6, LookDown = 3,
-                        BlinkSeconds = 0.4f, GlanceDistance = 5, GlanceSpeed = 1
+                        TopLid = 0.25f,
+                        TopLidSlant = -6,
+                        LookDown = 3,
+                        BlinkSeconds = 0.4f,
+                        GlanceDistance = 5,
+                        GlanceSpeed = 1
                     };
 
                 case Emotion.Angry:
                     return new EyeStyle
                     {
-                        Width = 30, Height = 18, TopLid = 0.3f, TopLidSlant = 6,
-                        MinSecondsBetweenBlinks = 4, MaxSecondsBetweenBlinks = 8, GlanceDistance = 5
+                        Width = 30,
+                        Height = 18,
+                        TopLid = 0.3f,
+                        TopLidSlant = 6,
+                        MinSecondsBetweenBlinks = 4,
+                        MaxSecondsBetweenBlinks = 8,
+                        GlanceDistance = 5
                     };
 
                 case Emotion.Surprised:
                     return new EyeStyle
                     {
-                        Width = 32, Height = 30, CornerRadius = 13,
-                        MinSecondsBetweenBlinks = 4, MaxSecondsBetweenBlinks = 7, GlanceDistance = 3
+                        Width = 32,
+                        Height = 30,
+                        CornerRadius = 13,
+                        MinSecondsBetweenBlinks = 4,
+                        MaxSecondsBetweenBlinks = 7,
+                        GlanceDistance = 3
                     };
 
                 case Emotion.Scared:
                     return new EyeStyle
                     {
-                        Width = 16, Height = 16, CornerRadius = 6,
-                        MinSecondsBetweenBlinks = 1, MaxSecondsBetweenBlinks = 3, BlinkSeconds = 0.14f,
-                        MinSecondsBetweenGlances = 0.2f, MaxSecondsBetweenGlances = 0.8f,
-                        GlanceDistance = 16, GlanceSpeed = 8
+                        Width = 16,
+                        Height = 16,
+                        CornerRadius = 6,
+                        MinSecondsBetweenBlinks = 1,
+                        MaxSecondsBetweenBlinks = 3,
+                        BlinkSeconds = 0.14f,
+                        MinSecondsBetweenGlances = 0.2f,
+                        MaxSecondsBetweenGlances = 0.8f,
+                        GlanceDistance = 16,
+                        GlanceSpeed = 8
                     };
 
                 case Emotion.Curious:
@@ -103,15 +127,22 @@ namespace Cozmos.Library.Face
                 case Emotion.Bored:
                     return new EyeStyle
                     {
-                        TopLid = 0.5f, BlinkSeconds = 0.7f,
-                        MinSecondsBetweenGlances = 3, MaxSecondsBetweenGlances = 7, GlanceSpeed = 1
+                        TopLid = 0.5f,
+                        BlinkSeconds = 0.7f,
+                        MinSecondsBetweenGlances = 3,
+                        MaxSecondsBetweenGlances = 7,
+                        GlanceSpeed = 1
                     };
 
                 case Emotion.Sleepy:
                     return new EyeStyle
                     {
-                        TopLid = 0.75f, MinSecondsBetweenBlinks = 1.5f, MaxSecondsBetweenBlinks = 4,
-                        BlinkSeconds = 1.8f, GlanceDistance = 3, GlanceSpeed = 1
+                        TopLid = 0.75f,
+                        MinSecondsBetweenBlinks = 1.5f,
+                        MaxSecondsBetweenBlinks = 4,
+                        BlinkSeconds = 1.8f,
+                        GlanceDistance = 3,
+                        GlanceSpeed = 1
                     };
 
                 default:

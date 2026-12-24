@@ -1,6 +1,6 @@
-using System.ComponentModel.DataAnnotations;
 using Cozmos.Library;
 using Cozmos.Library.Face;
+using System.ComponentModel.DataAnnotations;
 
 namespace Cozmos.Api.Requests
 {

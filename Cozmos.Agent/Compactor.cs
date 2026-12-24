@@ -1,6 +1,6 @@
-using System.Text;
 using Cozmos.Agent.Model;
 using Cozmos.Agent.Storage;
+using System.Text;
 
 namespace Cozmos.Agent
 {

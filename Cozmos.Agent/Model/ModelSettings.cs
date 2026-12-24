@@ -20,6 +20,12 @@ namespace Cozmos.Agent.Model
         /// </summary>
         public string ReasoningEffort { get; set; } = "";
 
+        /// <summary>
+        /// How much the model varies its words, from 0 (nearly always the same reply) to 2 (wild). Null leaves it
+        /// to the server.
+        /// </summary>
+        public decimal? Temperature { get; set; }
+
         /// <summary>How many tokens a conversation can take, including the next reply.</summary>
         public int ContextLength { get; set; } = 60_000;
 

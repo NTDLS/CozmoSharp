@@ -1,11 +1,11 @@
+using Cozmos.Agent.Model;
+using Dapper;
+using NTDLS.SqliteDapperWrapper;
 using System.Data;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using Cozmos.Agent.Model;
-using Dapper;
-using NTDLS.SqliteDapperWrapper;
 
 namespace Cozmos.Agent.Storage
 {
@@ -165,6 +165,7 @@ namespace Cozmos.Agent.Storage
                 ModelName = GetSetting("ModelName"),
                 EnableThinking = GetSetting("EnableThinking") == "yes",
                 ReasoningEffort = GetSetting("ReasoningEffort"),
+                Temperature = GetDecimal("Temperature"),
                 ContextLength = GetNumber("ContextLength", defaults.ContextLength),
                 MaxNewTokens = GetNumber("MaxNewTokens", defaults.MaxNewTokens),
                 CompactionTarget = GetNumber("CompactionTarget", defaults.CompactionTarget),
@@ -179,22 +180,25 @@ namespace Cozmos.Agent.Storage
             SaveSetting("ModelName", settings.ModelName);
             SaveSetting("EnableThinking", settings.EnableThinking ? "yes" : "no");
             SaveSetting("ReasoningEffort", settings.ReasoningEffort);
+            SaveSetting("Temperature", settings.Temperature?.ToString(CultureInfo.InvariantCulture) ?? "");
             SaveSetting("ContextLength", settings.ContextLength.ToString(CultureInfo.InvariantCulture));
             SaveSetting("MaxNewTokens", settings.MaxNewTokens.ToString(CultureInfo.InvariantCulture));
             SaveSetting("CompactionTarget", settings.CompactionTarget.ToString(CultureInfo.InvariantCulture));
             SaveSetting("MaxPhotos", settings.MaxPhotos.ToString(CultureInfo.InvariantCulture));
         }
 
-        /// <summary>How loud he was the last time, from 0 to 100.</summary>
-        /// <param name="defaultValue">For the first time.</param>
-        public int GetVolume(int defaultValue)
+        public AppSettings GetAppSettings()
         {
-            return GetNumber("Volume", defaultValue);
+            AppSettings defaults = new AppSettings();
+            return new AppSettings
+            {
+                Volume = GetNumber("Volume", defaults.Volume)
+            };
         }
 
-        public void SaveVolume(int percent)
+        public void SaveAppSettings(AppSettings settings)
         {
-            SaveSetting("Volume", percent.ToString(CultureInfo.InvariantCulture));
+            SaveSetting("Volume", settings.Volume.ToString(CultureInfo.InvariantCulture));
         }
 
         private string GetSetting(string name)
@@ -206,6 +210,13 @@ namespace Cozmos.Agent.Storage
         {
             bool isNumber = int.TryParse(GetSetting(name), CultureInfo.InvariantCulture, out int number);
             return isNumber ? number : defaultValue;
+        }
+
+        /// <summary>Null if it is empty, or was never saved.</summary>
+        private decimal? GetDecimal(string name)
+        {
+            bool isNumber = decimal.TryParse(GetSetting(name), CultureInfo.InvariantCulture, out decimal number);
+            return isNumber ? number : null;
         }
 
         private void SaveSetting(string name, string value)
@@ -263,7 +274,9 @@ namespace Cozmos.Agent.Storage
             {
                 _database.Execute($"BEGIN; {SecondVersion} PRAGMA user_version = 2; COMMIT;", new
                 {
-                    BodyRules = "\n\n" + FirstPrompts.OldBodyRules, CompactionPrompt, FirstCompactionPrompt = FirstPrompts.Compaction
+                    BodyRules = "\n\n" + FirstPrompts.OldBodyRules,
+                    CompactionPrompt,
+                    FirstCompactionPrompt = FirstPrompts.Compaction
                 });
             }
             if (version < 3)

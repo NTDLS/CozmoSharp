@@ -1,6 +1,6 @@
+using Cozmos.Library.Protocol;
 using System.Net;
 using System.Net.Sockets;
-using Cozmos.Library.Protocol;
 
 namespace Cozmos.Tests
 {

@@ -4,7 +4,12 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <ApplicationIcon>Multi.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Content Include="Multi.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Cozmos.Library\Cozmos.Library.csproj" />

@@ -1,7 +1,7 @@
-using System.Runtime.InteropServices;
 using Cozmos.Api.Events;
 using Cozmos.Library;
 using Cozmos.Library.Listening;
+using System.Runtime.InteropServices;
 
 namespace Cozmos.Api
 {

@@ -1,4 +1,3 @@
-using System.Drawing;
 using Cozmos.Library.Face;
 using Icon = Cozmos.Library.Face.Icon;
 

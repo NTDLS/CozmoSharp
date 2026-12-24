@@ -1,4 +1,3 @@
-using System.Drawing;
 using Cozmos.Library;
 using Cozmos.Library.Messages;
 using Cozmos.Library.Protocol;
