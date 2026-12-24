@@ -76,6 +76,21 @@ namespace Cozmos.Tests
         }
 
         [TestMethod]
+        public async Task AdaptsToAServerThatIsNotVllm()
+        {
+            await using PretendModelServer pretend = await PretendModelServer.StartAsync();
+            pretend.Refuse(400, """{"error":{"message":"Unknown parameter: 'chat_template_kwargs'."}}""");
+            pretend.Refuse(400, """{"error":{"message":"Unsupported parameter: 'max_tokens'. Use 'max_completion_tokens' instead."}}""");
+            pretend.AnswerWith(PretendModelServer.Text("Hello"));
+
+            Assert.AreEqual("Hello", (await AskAsync(pretend))[0].Text);
+            Assert.IsTrue(pretend.Requests[0].TryGetProperty("max_tokens", out _));
+            Assert.IsFalse(pretend.Requests[2].TryGetProperty("chat_template_kwargs", out _));
+            Assert.IsFalse(pretend.Requests[2].TryGetProperty("max_tokens", out _));
+            Assert.IsGreaterThan(0, pretend.Requests[2].GetProperty("max_completion_tokens").GetInt32());
+        }
+
+        [TestMethod]
         public async Task OnlySendsATemperatureThatWasSet()
         {
             await using PretendModelServer pretend = await PretendModelServer.StartAsync();

@@ -15,14 +15,20 @@ namespace Cozmos.Cockpit
         private readonly CozmoRobot _robot = new CozmoRobot();
         private readonly Listener _listener = new Listener();
         private readonly Steering _steering;
+        private readonly CockpitSettings _settings;
+        private readonly string _settingsFile;
         private SensorForm? _sensorForm;
         private byte[]? _shownJpeg;
         private bool _wasReconnecting;
         private Task _startListening = Task.CompletedTask;
 
-        public MainForm()
+        /// <param name="settingsFile">Where the settings are kept. It doesn't have to exist yet.</param>
+        public MainForm(string settingsFile)
         {
             InitializeComponent();
+            _settingsFile = settingsFile;
+            _settings = CockpitSettings.Load(settingsFile);
+            ModelFile.Folder = _settings.LocalModelsFolder;
             _steering = new Steering(_robot.Drive, _robot.Stop);
 
             SetUpDriveButton(forwardButton, Direction.Forward);
@@ -583,6 +589,28 @@ namespace Cozmos.Cockpit
         private void ShowHeardText(string text)
         {
             heardTextBox.Text = text == "" ? "(I did not hear anything)" : text;
+        }
+
+        // ---------------------------------------------------------------- Settings
+
+        private void SettingsButton_Click(object? sender, EventArgs e)
+        {
+            using SettingsForm form = new SettingsForm(_settings.LocalModelsFolder);
+            if (form.ShowDialog(this) != DialogResult.OK)
+            {
+                return;
+            }
+
+            _settings.LocalModelsFolder = form.LocalModelsFolder;
+            ModelFile.Folder = form.LocalModelsFolder;
+            try
+            {
+                _settings.Save(_settingsFile);
+            }
+            catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
+            {
+                statusLabel.Text = $"The settings could not be saved: {exception.Message}";
+            }
         }
 
         // ---------------------------------------------------------------- Sensors

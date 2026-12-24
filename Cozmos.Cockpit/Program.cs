@@ -6,7 +6,8 @@ namespace Cozmos.Cockpit
         private static void Main()
         {
             ApplicationConfiguration.Initialize();
-            Application.Run(new MainForm());
+            string folder = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            Application.Run(new MainForm(Path.Combine(folder, "Cozmos.Cockpit", "Settings.json")));
         }
     }
 }

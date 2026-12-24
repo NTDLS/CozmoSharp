@@ -21,6 +21,7 @@ namespace Cozmos.Cockpit
             connectButton = new Button();
             disconnectButton = new Button();
             sensorsButton = new Button();
+            settingsButton = new Button();
             statusLabel = new Label();
             forwardButton = new Button();
             leftButton = new Button();
@@ -106,6 +107,16 @@ namespace Cozmos.Cockpit
             sensorsButton.Text = "Sensors...";
             sensorsButton.UseVisualStyleBackColor = true;
             sensorsButton.Click += SensorsButton_Click;
+            // 
+            // settingsButton
+            // 
+            settingsButton.Location = new Point(330, 12);
+            settingsButton.Name = "settingsButton";
+            settingsButton.Size = new Size(100, 32);
+            settingsButton.TabIndex = 3;
+            settingsButton.Text = "Settings...";
+            settingsButton.UseVisualStyleBackColor = true;
+            settingsButton.Click += SettingsButton_Click;
             // 
             // statusLabel
             // 
@@ -552,6 +563,7 @@ namespace Cozmos.Cockpit
             Controls.Add(connectButton);
             Controls.Add(disconnectButton);
             Controls.Add(sensorsButton);
+            Controls.Add(settingsButton);
             Controls.Add(statusLabel);
             Controls.Add(alertLabel);
             Controls.Add(controlsPanel);
@@ -597,6 +609,7 @@ namespace Cozmos.Cockpit
         private Button connectButton;
         private Button disconnectButton;
         private Button sensorsButton;
+        private Button settingsButton;
         private Label statusLabel;
         private Button forwardButton;
         private Button leftButton;

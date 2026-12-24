@@ -15,6 +15,10 @@ namespace Cozmos.Agent.Model
 
         private readonly HttpClient _client;
 
+        // Not every server knows the same words. We start with those of vLLM, and change them if they are refused.
+        private bool _canSwitchThinking = true;
+        private bool _wantsNewLimitName;
+
         public ModelServer(ModelSettings settings)
         {
             Settings = settings;
@@ -61,23 +65,7 @@ namespace Cozmos.Agent.Model
         public async IAsyncEnumerable<ReplyPiece> AskAsync(
             ModelRequest modelRequest, [EnumeratorCancellation] CancellationToken cancellationToken)
         {
-            bool sendsEffort = modelRequest.EnableThinking && Settings.ReasoningEffort != "";
-            using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, "v1/chat/completions");
-            request.Content = JsonContent.Create(
-                new
-                {
-                    model = Settings.ModelName,
-                    messages = modelRequest.Messages.Select(message => message.ToJson()),
-                    tools = modelRequest.Tools.Count == 0 ? null : modelRequest.Tools,
-                    max_tokens = modelRequest.MaxNewTokens,
-                    temperature = Settings.Temperature,
-                    stream = true,
-                    stream_options = new { include_usage = true },
-                    chat_template_kwargs = new { enable_thinking = modelRequest.EnableThinking },
-                    reasoning_effort = sendsEffort ? Settings.ReasoningEffort : null  // refused if thinking is off
-                },
-                options: LeaveOutNulls);
-            using HttpResponseMessage response = await SendAsync(request, cancellationToken);
+            using HttpResponseMessage response = await SendQuestionAsync(modelRequest, cancellationToken);
             await using Stream stream = await response.Content.ReadAsStreamAsync(cancellationToken);
 
             await using IAsyncEnumerator<SseItem<string>> lines =
@@ -93,6 +81,48 @@ namespace Cozmos.Agent.Model
 
             // The server always ends with [DONE], so without it the reply isn't complete.
             throw new ModelException("The connection to the model server was lost.");
+        }
+
+        /// <summary>Sends it again in other words if the server doesn't know one of ours.</summary>
+        private async Task<HttpResponseMessage> SendQuestionAsync(ModelRequest modelRequest, CancellationToken cancellationToken)
+        {
+            while (true)
+            {
+                using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, "v1/chat/completions");
+                request.Content = CreateQuestion(modelRequest);
+                try
+                {
+                    return await SendAsync(request, cancellationToken);
+                }
+                catch (ModelException exception) when (_canSwitchThinking && exception.Message.Contains("chat_template_kwargs"))
+                {
+                    _canSwitchThinking = false;
+                }
+                catch (ModelException exception) when (!_wantsNewLimitName && exception.Message.Contains("max_completion_tokens"))
+                {
+                    _wantsNewLimitName = true;
+                }
+            }
+        }
+
+        private JsonContent CreateQuestion(ModelRequest modelRequest)
+        {
+            bool sendsEffort = modelRequest.EnableThinking && Settings.ReasoningEffort != "";
+            return JsonContent.Create(
+                new
+                {
+                    model = Settings.ModelName,
+                    messages = modelRequest.Messages.Select(message => message.ToJson()),
+                    tools = modelRequest.Tools.Count == 0 ? null : modelRequest.Tools,
+                    max_tokens = _wantsNewLimitName ? (int?)null : modelRequest.MaxNewTokens,
+                    max_completion_tokens = _wantsNewLimitName ? modelRequest.MaxNewTokens : (int?)null,
+                    temperature = Settings.Temperature,
+                    stream = true,
+                    stream_options = new { include_usage = true },
+                    chat_template_kwargs = _canSwitchThinking ? new { enable_thinking = modelRequest.EnableThinking } : null,
+                    reasoning_effort = sendsEffort ? Settings.ReasoningEffort : null  // refused if thinking is off
+                },
+                options: LeaveOutNulls);
         }
 
         private static async Task<bool> MoveNextAsync(IAsyncEnumerator<SseItem<string>> lines)
@@ -127,7 +157,7 @@ namespace Cozmos.Agent.Model
             {
                 using (response)
                 {
-                    // The answer itself is the only place where vLLM says what is wrong.
+                    // The answer itself is the only place where the server says what is wrong.
                     string answer = await response.Content.ReadAsStringAsync(cancellationToken);
                     int status = (int)response.StatusCode;
                     bool isOurMistake = status >= 400 && status < 500 && status != 408 && status != 429;  // not a timeout, or too busy

@@ -1,15 +1,15 @@
 # Cozmos.Chat
 
 A Windows app to chat with Cozmo, and to let him do things: "find a cube and pick it up". It talks
-straight to your own model server and to Cozmo.
+straight to Cozmo, and to any AI service or server with an OpenAI-compatible API.
 
 In agent mode he goes on until you stop him: "guard my desk from the cat".
 
 ## Quick start
 
 1. Start `Cozmos.Chat`.
-2. Click **Settings...**, and type the address of your vLLM server, for example `http://192.168.1.50:8000`.
-   Add the API key if the server has one.
+2. Click **Settings...**, and type the address of your AI service or server, for example `https://api.openai.com/v1`, or
+   `http://192.168.1.50:8000` for your own. Add the API key if it needs one.
 3. Click **Find models**, choose one, and click **OK**.
 4. Join Cozmo's Wi-Fi network and click **Connect**. Close Cozmos.Cockpit first, because only
    one program can control him. Without Cozmo you can still chat.
@@ -84,7 +84,7 @@ To let it remember something else, add it to `AppSettings.cs`.
 
 | Name | Default | What it does |
 |---|---|---|
-| `EnableThinking` | no | Lets the model think before it answers |
+| `EnableThinking` | no | Lets the model think before it answers. Only some servers, such as vLLM, can switch this. With others the model decides |
 | `ReasoningEffort` | empty | How hard it thinks. Only sent while thinking is on. The model decides which words it knows |
 | `Temperature` | empty | How much the model varies its words, from 0 to 2. Empty leaves it to the server. Also used for summaries |
 | `ContextLength` | 60,000 | How many tokens a chat can take, including the next reply |

@@ -37,7 +37,7 @@ There are two programs:
 - A PC with Windows 10 or 11, and [.NET 10](https://dotnet.microsoft.com/download/dotnet/10.0).
 - Wi-Fi in that PC. Cozmo has his own Wi-Fi network, so the PC loses its normal one while it is connected to
   him. To keep the internet as well, use a network cable or a second Wi-Fi adapter.
-- For **Cozmos.Chat** also an AI model for the conversation. See [The AI models](#the-ai-models).
+- For **Cozmos.Chat** also an AI service or server for the conversation. See [The AI models](#the-ai-models).
 
 ## Connecting to Cozmo
 
@@ -63,6 +63,7 @@ A remote control with a button for everything. It works without any AI model, ex
 - **Listen:** talk into your PC's microphone, and see your words as text. Cozmo has no microphone himself. This is only
   a try-out: he doesn't do what you say.
 - **Sensors:** see everything he feels, live.
+- **Settings:** choose the **Local Models** folder, where the model that turns speech into text is kept.
 
 ## Cozmos.Chat
 
@@ -86,7 +87,7 @@ moves him and speaks with his voice.
 
 **The first time:**
 
-1. Click **Settings**, and type the address of your model server.
+1. Click **Settings**, and type the address of your AI service or server, and the API key if it needs one.
 2. Click **Find models**, and choose one.
 3. **Local Models** is the folder for the model that recognizes people, cats and dogs. Change it if you don't want to
    use `C:\AIModels`.
@@ -100,7 +101,7 @@ moves him and speaks with his voice.
 |---|---|---|---|
 | Whisper | Cozmos.Cockpit | Turns what you say into text | 148 MB |
 | D-FINE | Cozmos.Chat | Recognizes people, cats and dogs | 42 MB |
-| One that you choose | Cozmos.Chat | The conversation | Depends on the model |
+| One that you choose | Cozmos.Chat | The conversation | Nothing to download if you use an online service |
 
 **The first two run on your PC,** and no sound or picture is sent anywhere for them. They are downloaded by themselves the first time
 they are needed. That needs the internet, so if your PC loses it while it is connected to Cozmo, download them
@@ -118,12 +119,18 @@ D-FINE:
 curl.exe -L --fail --create-dirs -o "C:\AIModels\onnx-community\dfine_s_obj2coco-ONNX\onnx\model.onnx" "https://huggingface.co/onnx-community/dfine_s_obj2coco-ONNX/resolve/main/onnx/model.onnx"
 ```
 
-If you chose another **Local Models** folder in Cozmos.Chat, replace `C:\AIModels` in the D-FINE command with it, and
-keep the rest of the path. Cozmos.Cockpit always uses `C:\AIModels`.
+To keep them somewhere else, choose another **Local Models** folder in the settings, and replace `C:\AIModels` in the
+command with it. Keep the rest of the path. Each program has its own setting: Cozmos.Cockpit for Whisper, and
+Cozmos.Chat for D-FINE.
 
-**The model for the conversation** runs on a model server, which can be on this PC or another one. We use
-[vLLM](https://docs.vllm.ai). The model has to be able to use tools. To see through Cozmo's camera, it also has to
-accept pictures. Your messages and his photos go to that server, and nowhere else.
+**The model for the conversation doesn't have to be on your PC.** Cozmos.Chat works with any OpenAI-compatible API: an online
+service, or your own server such as [vLLM](https://docs.vllm.ai). There is nothing to download for an online service. You
+only need its address, which usually ends in `/v1`, and your API key.
+
+- The model has to be able to use tools. To see through Cozmo's camera, it also has to accept pictures.
+- Your messages and his photos are sent to that service, so choose one that you trust. In agent mode he can send many,
+  and an online service may charge for them.
+- An online service needs the internet while your PC is connected to Cozmo. See [What you need](#what-you-need).
 
 ## Starting the programs
 
