@@ -52,6 +52,8 @@ Check **Agent mode**, type a task, and press Enter. He works on it until you pre
 - **Tools:** each one he uses is a line in the chat. Click it to see what it told him. It only tells what belongs to that tool:
   a move tells where he is now, and a photo from where it was taken. His battery is in `get_status`, and is only
   mentioned after a move if it is low.
+- **In the dark** his infrared headlight comes on by itself, so he can also guard at night. You can't see it. He only
+  sees what is close, and colors are wrong.
 - **Photos:** the model only gets the newest one, unless you raise `MaxPhotos`. You keep them all.
 - **Safety:** his reflexes and speed limits are in the library, so they work here too. Without agent
   mode, he stops after 50 steps in a row and waits for you. The model can't change his volume.

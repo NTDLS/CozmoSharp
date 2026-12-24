@@ -105,6 +105,7 @@ Pictures and text stay for up to 60 seconds, to protect his screen.
 |---|---|
 | `TakePhoto()` | Waits for the next picture and returns it as a JPEG file, 320 x 240. |
 | `LatestJpeg` | The newest picture, or null. This never waits. |
+| `IsHeadlightOn` | True while his infrared light is on, because it is too dark. |
 | `TakePhotoWithDirection()` | A `Photo`: the JPEG file, and which way he was looking. |
 | `ScanSides()` | Takes photos ahead, left and right, and turns back. Returns a `ScanResult`. |
 | `ScanCircle()` | The same in a full circle, with 8 photos. |
@@ -125,7 +126,8 @@ cube lies on its side, there is nothing for his arm to hold, no matter where he 
 The numbers that decide how he picks up a cube are at the top of `CubeLifter.cs`. He only says
 that he has it after he has seen it in his arm (`CubeFinder.FindHeld`).
 
-The brightness adjusts by itself, but in a dark room the pictures are black.
+The brightness adjusts by itself. In a dark room his infrared headlight comes on after a few seconds, and goes off
+when there is enough light again. People can't see it. It only reaches things that are close, and colors are wrong.
 
 ### The lists
 

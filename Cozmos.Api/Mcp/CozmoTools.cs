@@ -69,7 +69,8 @@ namespace Cozmos.Api.Mcp
         [McpServerTool(Name = "take_picture", ReadOnly = true)]
         [Description("Takes a photo with the camera in his head, about 5 cm above the floor. He looks where his " +
             "head and body point. Take one before you drive somewhere new, because he cannot sense obstacles. " +
-            "In a dark room the photo is black. " + RulerText)]
+            "In the dark, his infrared light comes on by itself. People can't see it. Then he only sees what is close, " +
+            "and colors are wrong. " + RulerText)]
         public Task<CallToolResult> TakePicture()
         {
             return AnswerWithPicture(() =>

@@ -6,6 +6,7 @@ namespace Cozmos.Library.Messages
     {
         // PC to Cozmo
         public const byte SetBackLights = 0x03;
+        public const byte SetHeadlight = 0x0B;
         public const byte SetSideLights = 0x11;
         public const byte Enable = 0x25;
         public const byte DriveWheels = 0x32;

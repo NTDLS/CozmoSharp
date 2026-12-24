@@ -72,6 +72,40 @@ namespace Cozmos.Tests
             Assert.IsFalse(settings.Update(0, TimeSpan.FromSeconds(100)));
         }
 
+        [TestMethod]
+        public void HeadlightIsOnlyOnInTheDark()
+        {
+            // How much light there is in the room, and how much of his own comes back from what he looks at.
+            Assert.AreEqual("", CountSwitches(20, 1));
+            Assert.AreEqual("", CountSwitches(1, 1));
+            Assert.AreEqual("on ", CountSwitches(0, 0.25f));
+            Assert.AreEqual("on ", CountSwitches(0, 0));
+            Assert.AreEqual("on off ", CountSwitches(0, 0.25f, 20));
+
+            // Something very close reflects so much that it looks like daylight. Then he only tries now and then.
+            Assert.IsLessThanOrEqualTo(12, CountSwitches(0, 20).Split(' ').Length);
+        }
+
+        /// <summary>Runs for a minute, and then another one if the light in the room changes.</summary>
+        private static string CountSwitches(float roomLight, float ownLight, float? newRoomLight = null)
+        {
+            AutoBrightness settings = new AutoBrightness();
+            Headlight headlight = new Headlight();
+            string switches = "";
+            for (int i = 0; i < (newRoomLight == null ? 600 : 1200); i++)
+            {
+                float light = (i < 600 ? roomLight : newRoomLight!.Value) + (headlight.IsOn ? ownLight : 0);
+                float brightness = Math.Min(255, 10 + light * settings.Gain * settings.ExposureMs);
+                TimeSpan now = TimeSpan.FromSeconds(i / 10.0);
+                if (headlight.Update(brightness, settings.LightLevel, now))
+                {
+                    switches += headlight.IsOn ? "on " : "off ";
+                }
+                settings.Update(brightness, now);
+            }
+            return switches;
+        }
+
         private static byte[] Chunk(uint imageId, byte chunk, params byte[] data)
         {
             using MemoryStream stream = new MemoryStream();

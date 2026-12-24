@@ -198,6 +198,12 @@ namespace Cozmos.Library.Messages
             });
         }
 
+        /// <summary>The infrared light next to his camera.</summary>
+        public static Packet SetHeadlight(bool isOn)
+        {
+            return Create(MessageId.SetHeadlight, writer => writer.Write(isOn));
+        }
+
         /// <summary>The head and arm commands have the same layout.</summary>
         private static Packet CreateMoveTo(byte id, float target, float speed, float acceleration)
         {

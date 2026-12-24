@@ -26,6 +26,7 @@ namespace Cozmos.Tests
             AssertCommand(0x64, "409c", Commands.SetVolume(40000));
             AssertCommand(0x4C, "0104", Commands.EnableCamera());
             AssertCommand(0x66, "01", Commands.EnableColorImages());
+            AssertCommand(0x0B, "01", Commands.SetHeadlight(true));
             AssertCommand(0x57, "00000040210000", Commands.SetCameraLight(2, 33));
         }
 

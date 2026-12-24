@@ -28,6 +28,8 @@ namespace Cozmos.Agent.Tools
             await Task.Delay(TimeToSettle, cancel);
 
             MovementDetector detector = new MovementDetector();
+            bool wasHeadlightOn = _robot.IsHeadlightOn;
+            DateTime watchFrom = DateTime.UtcNow;
             byte[]? lastJpeg = null;
             while (DateTime.UtcNow < end)
             {
@@ -42,8 +44,16 @@ namespace Cozmos.Agent.Tools
                     return new ToolResult(DescribeChange(before, now));
                 }
 
+                if (_robot.IsHeadlightOn != wasHeadlightOn)
+                {
+                    // His own light changes the whole picture, so start again when it has settled.
+                    wasHeadlightOn = !wasHeadlightOn;
+                    detector = new MovementDetector();
+                    watchFrom = DateTime.UtcNow + TimeToSettle;
+                }
+
                 byte[]? jpeg = _robot.IsConnected ? _robot.LatestJpeg : null;
-                if (watchForMovement && jpeg != null && jpeg != lastJpeg)
+                if (watchForMovement && DateTime.UtcNow >= watchFrom && jpeg != null && jpeg != lastJpeg)
                 {
                     lastJpeg = jpeg;
                     if (detector.Add(jpeg))

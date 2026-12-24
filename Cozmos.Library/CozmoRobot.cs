@@ -202,6 +202,7 @@ namespace Cozmos.Library
             _watchdog = null;
             _framePlayer?.Stop();
             _framePlayer = null;
+            _camera?.Stop();
             Stop();
             _connection?.Close();  // waits until he has received the stop
             _connection = null;
@@ -410,6 +411,14 @@ namespace Cozmos.Library
         public byte[]? LatestJpeg
         {
             get { return _camera?.LatestJpeg; }
+        }
+
+        /// <summary>
+        /// His infrared light, which people can't see. It switches on by itself when it is too dark for his camera.
+        /// </summary>
+        public bool IsHeadlightOn
+        {
+            get { return _camera?.IsHeadlightOn == true; }
         }
 
         /// <summary>Waits for the next camera picture and returns it as a JPEG file.</summary>

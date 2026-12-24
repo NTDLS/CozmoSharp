@@ -13,6 +13,7 @@ namespace Cozmos.Library.Vision
         private const int MaxExposureMs = 66;
         private const float MinGain = 0.1f;
         private const float MaxGain = 3.9f;
+        private const float MaxLight = MaxExposureMs * MaxGain;
 
         /// <summary>Gives each change time to show up in the pictures.</summary>
         private static readonly TimeSpan TimeBetweenChanges = TimeSpan.FromMilliseconds(400);
@@ -33,6 +34,12 @@ namespace Cozmos.Library.Vision
             get { return Math.Clamp(_light / ExposureMs, MinGain, MaxGain); }
         }
 
+        /// <summary>How much light we ask for. 1 is the most, so more is only possible with the headlight.</summary>
+        public float LightLevel
+        {
+            get { return _light / MaxLight; }
+        }
+
         /// <summary>Returns true if the settings changed and should be sent to Cozmo.</summary>
         public bool Update(float brightness, TimeSpan now)
         {
@@ -44,7 +51,7 @@ namespace Cozmos.Library.Vision
 
             // At most double or halve it each time, so that the picture settles without flickering.
             float change = Math.Clamp(Target / Math.Max(brightness, 1), 0.5f, 2);
-            float light = Math.Clamp(_light * change, MinGain, MaxExposureMs * MaxGain);
+            float light = Math.Clamp(_light * change, MinGain, MaxLight);
             if (light == _light)
             {
                 return false;

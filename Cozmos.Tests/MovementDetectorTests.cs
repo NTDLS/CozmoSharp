@@ -20,6 +20,32 @@ namespace Cozmos.Tests
         }
 
         [TestMethod]
+        public void IgnoresFlickeringBlackInTheDark()
+        {
+            // With his headlight on, only what is close is bright. Real photos showed black going from 17 to 20.
+            for (int i = 0; i < 12; i++)
+            {
+                Assert.IsFalse(_detector.Add(MakeDarkPhoto(i % 4 < 2 ? 17 : 20, 100)));
+            }
+            Assert.IsFalse(_detector.Add(MakeDarkPhoto(17, 160)));
+            Assert.IsTrue(_detector.Add(MakeDarkPhoto(17, 160)));
+        }
+
+        /// <summary>Something bright in front of a black room.</summary>
+        private static byte[] MakeDarkPhoto(int black, int left)
+        {
+            using Bitmap photo = new Bitmap(320, 240, PixelFormat.Format24bppRgb);
+            using (Graphics graphics = Graphics.FromImage(photo))
+            {
+                graphics.Clear(Color.FromArgb(black, black, black));
+                graphics.FillRectangle(Brushes.Silver, left, 0, 110, 240);
+            }
+            using MemoryStream stream = new MemoryStream();
+            photo.Save(stream, ImageFormat.Jpeg);
+            return stream.ToArray();
+        }
+
+        [TestMethod]
         public void IgnoresOneBadPhoto()
         {
             _detector.Add(MakePhoto(1, 0, 1));

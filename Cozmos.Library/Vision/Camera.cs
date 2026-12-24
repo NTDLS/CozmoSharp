@@ -16,6 +16,7 @@ namespace Cozmos.Library.Vision
         private readonly Action<Packet> _send;
         private readonly ImageAssembler _assembler = new ImageAssembler();
         private readonly AutoBrightness _brightness = new AutoBrightness();
+        private readonly Headlight _headlight = new Headlight();
         private readonly Stopwatch _clock = Stopwatch.StartNew();
 
         // Pictures arrive on one thread and are used on others.
@@ -39,11 +40,22 @@ namespace Cozmos.Library.Vision
             }
         }
 
+        /// <summary>True while it is too dark for the camera alone.</summary>
+        public bool IsHeadlightOn
+        {
+            get { return _headlight.IsOn; }
+        }
+
         public void Start()
         {
             _send(Commands.EnableCamera());
             _send(Commands.EnableColorImages());
             _send(Commands.SetCameraLight(_brightness.Gain, _brightness.ExposureMs));
+        }
+
+        public void Stop()
+        {
+            _send(Commands.SetHeadlight(false));
         }
 
         /// <summary>Waits for the next picture, or returns null if none arrives in time.</summary>
@@ -102,7 +114,12 @@ namespace Cozmos.Library.Vision
 
         private void AdjustBrightness(Bitmap picture)
         {
-            if (_brightness.Update(MeasureBrightness(picture), _clock.Elapsed))
+            float brightness = MeasureBrightness(picture);
+            if (_headlight.Update(brightness, _brightness.LightLevel, _clock.Elapsed))
+            {
+                _send(Commands.SetHeadlight(_headlight.IsOn));
+            }
+            if (_brightness.Update(brightness, _clock.Elapsed))
             {
                 _send(Commands.SetCameraLight(_brightness.Gain, _brightness.ExposureMs));
             }

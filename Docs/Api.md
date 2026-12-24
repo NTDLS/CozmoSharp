@@ -44,7 +44,7 @@ They are under `Cozmo` in `Cozmos.Api/appsettings.json`. Restart the API after a
 | Call | What it returns |
 |---|---|
 | `GET /status` | How he is right now: connection, dangers, position, head, arm, battery, emotion and running jobs. |
-| `GET /photo` | A JPEG file. The headers `Cozmo-Heading-Degrees` and `Cozmo-Head-Degrees` say where he looked. It is black in a dark room. |
+| `GET /photo` | A JPEG file. The headers `Cozmo-Heading-Degrees` and `Cozmo-Head-Degrees` say where he looked. In the dark, his infrared light comes on by itself, and he only sees what is close. |
 | `GET /photo?ruler=true` | The same with a scale: the numbers on top are degrees to turn, and the yellow lines show how far away the floor is. |
 | `GET /events?after=0&kind=Heard` | What happened since an event id, oldest first. Both parts are optional. |
 | `GET /jobs/{id}` | Whether a background job is done, and what happened. |

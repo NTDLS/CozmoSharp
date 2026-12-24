@@ -17,6 +17,10 @@ namespace Cozmos.Library.Vision
         private const float MinChange = 20;
         private const int MinPatches = 12;
 
+        /// <summary>Black is about 10 to 20, and changes a little by itself.</summary>
+        private const float DarkPatch = 40;
+        private const int MinBrightPatches = 60;
+
         /// <summary>One bad photo is not a movement, so the next one has to agree.</summary>
         private const int PhotosToBeSure = 2;
 
@@ -55,14 +59,21 @@ namespace Cozmos.Library.Vision
 
         private static int CountChanges(float[] before, float[] now)
         {
-            // The camera adjusts itself to the light, which makes everything brighter or darker at once.
-            float brightness = Math.Clamp(GetMedian(before) / GetMedian(now), 0.5f, 2);
+            float brightness = CompareBrightness(before, now);
             return before.Zip(now).Count(pair => Math.Abs(pair.First - pair.Second * brightness) > MinChange);
         }
 
-        private static float GetMedian(float[] values)
+        /// <summary>
+        /// The camera adjusts itself to the light, which makes everything brighter or darker at once. This is by how
+        /// much. Dark patches can't tell, and with his headlight most of a photo can be black.
+        /// </summary>
+        private static float CompareBrightness(float[] before, float[] now)
         {
-            return values.Order().ElementAt(values.Length / 2) + 1;  // never 0, because we divide by it
+            float[] ratios = before.Zip(now)
+                .Where(pair => pair.First > DarkPatch && pair.Second > DarkPatch)
+                .Select(pair => pair.First / pair.Second)
+                .Order().ToArray();
+            return ratios.Length < MinBrightPatches ? 1 : Math.Clamp(ratios[ratios.Length / 2], 0.5f, 2);
         }
 
         /// <summary>The brightness of each patch, from 0 to 255.</summary>

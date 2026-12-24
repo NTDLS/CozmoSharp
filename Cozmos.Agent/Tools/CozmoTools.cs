@@ -62,7 +62,8 @@ namespace Cozmos.Agent.Tools
 
         [Description("Takes a photo with the camera in your head, about 5 cm above the floor. You look where your " +
             "head and body point. Take one before you drive somewhere new, because you cannot sense obstacles. " +
-            "In a dark room the photo is black. " + RulerText)]
+            "In the dark, an infrared light that nobody else sees comes on by itself. Then you only see what is close, " +
+            "and colors are wrong. " + RulerText)]
         public Task<ToolResult> TakePicture(CancellationToken cancel = default)
         {
             return Run(cancel, () =>
