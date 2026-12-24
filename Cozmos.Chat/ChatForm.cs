@@ -14,6 +14,7 @@ namespace Cozmos.Chat
         private readonly string _webViewFolder;
         private readonly ChatPage _page;
         private readonly CozmoRobot _robot = new CozmoRobot();
+        private readonly Inbox _inbox = new Inbox();
         private readonly ToolBox _tools;
 
         /// <summary>The open conversation, or null for a new one that isn't saved yet.</summary>
@@ -24,6 +25,8 @@ namespace Cozmos.Chat
 
         /// <summary>What the user should still see when the reply is done, such as a problem.</summary>
         private string _notice = "";
+
+        private string _busyText = "";
 
         private byte[]? _shownJpeg;
         private CancellationTokenSource? _stopReply;
@@ -37,7 +40,9 @@ namespace Cozmos.Chat
             _database = database;
             _webViewFolder = webViewFolder;
             _page = new ChatPage(webView);
-            _tools = new ToolBox(new CozmoTools(_robot));
+            _tools = new ToolBox(new CozmoTools(_robot, _inbox));
+            volumeBar.Value = Math.Clamp(database.GetVolume(_robot.VolumePercent), volumeBar.Minimum, volumeBar.Maximum);
+            SetVolume();
         }
 
         private bool IsReplying => _stopReply != null;
@@ -84,6 +89,7 @@ namespace Cozmos.Chat
         private void ChatForm_FormClosed(object? sender, FormClosedEventArgs e)
         {
             robotTimer.Stop();
+            _database.SaveVolume(volumeBar.Value);
             _robot.Dispose();
         }
 
@@ -123,6 +129,18 @@ namespace Cozmos.Chat
             robotLabel.Text = "Not connected";
             cameraPicture.Image = null;
             _shownJpeg = null;
+        }
+
+        private void VolumeBar_ValueChanged(object? sender, EventArgs e)
+        {
+            SetVolume();
+        }
+
+        /// <summary>He remembers it while he isn't connected.</summary>
+        private void SetVolume()
+        {
+            _robot.VolumePercent = volumeBar.Value;
+            volumeLabel.Text = $"Volume {volumeBar.Value}%";
         }
 
         /// <summary>Shows what he sees, and how he is.</summary>
@@ -204,7 +222,7 @@ namespace Cozmos.Chat
 
         private Conversation CreateConversation(Session session)
         {
-            Conversation conversation = new Conversation(_database, session, _tools);
+            Conversation conversation = new Conversation(_database, session, _tools, _inbox);
             conversation.MessageStarted += StartMessage;
             conversation.MessageFinished += FinishMessage;
             conversation.StatusChanged += ShowNotice;
@@ -278,11 +296,10 @@ namespace Cozmos.Chat
 
         private void SettingsButton_Click(object? sender, EventArgs e)
         {
-            string prompt = _database.GetUtilityPrompt(CozmoDatabase.CompactionPrompt);
-            using SettingsForm form = new SettingsForm(_database.GetModelSettings(), prompt);
+            using SettingsForm form = new SettingsForm(_database.GetModelSettings(), _database.GetUtilityPrompts());
             if (form.ShowDialog(this) == DialogResult.OK)
             {
-                _database.SaveUtilityPrompt(CozmoDatabase.CompactionPrompt, form.CompactionPrompt);
+                form.Prompts.ForEach(_database.SaveUtilityPrompt);
                 _database.SaveModelSettings(form.Settings);
                 ShowTokenCount();
             }
@@ -296,7 +313,11 @@ namespace Cozmos.Chat
             if (e.KeyCode == Keys.Enter && !e.Shift)
             {
                 e.SuppressKeyPress = true;
-                if (!IsReplying)
+                if (IsReplying)
+                {
+                    SendToInbox();
+                }
+                else
                 {
                     StartSending();
                 }
@@ -322,6 +343,18 @@ namespace Cozmos.Chat
             _stopReply?.Cancel();
         }
 
+        /// <summary>He is busy, so he gets it as soon as he is done with the current step.</summary>
+        private void SendToInbox()
+        {
+            string text = messageTextBox.Text.Trim();
+            if (text != "")
+            {
+                _inbox.Add(text);
+                messageTextBox.Clear();
+                statusLabel.Text = "He reads it after this step.";
+            }
+        }
+
         private void StartSending()
         {
             string text = messageTextBox.Text.Trim();
@@ -343,20 +376,23 @@ namespace Cozmos.Chat
         {
             _conversation ??= CreateConversation(
                 _database.AddSession(MakeTitle(text), (int)personalityList.SelectedValue!));
-            int oldCount = _conversation.Messages.Count;
+            ChatMessage? lastMessage = _conversation.Messages.LastOrDefault();
+            bool isAgent = agentCheckBox.Checked;
 
             _stopReply = new CancellationTokenSource();
             SetControlsEnabled(false);
             messageTextBox.Clear();
             ShowSessions();
-            statusLabel.Text = "Cozmo is busy...";
+            _busyText = isAgent ? "Cozmo works on this until you press STOP." : "Cozmo is busy...";
+            statusLabel.Text = _busyText;
             drawTimer.Start();
 
             _notice = "";
             try
             {
+                using KeepAwake awake = new KeepAwake();
                 using ModelServer server = new ModelServer(settings);
-                await _conversation.SendAsync(text, server, _stopReply.Token);
+                await _conversation.SendAsync(text, isAgent, server, _stopReply.Token);
             }
             catch (OperationCanceledException)
             {
@@ -371,25 +407,31 @@ namespace Cozmos.Chat
             _stopReply.Dispose();
             _stopReply = null;
             SetControlsEnabled(true);
-            FinishSending(text, oldCount);
+            FinishSending(text, lastMessage);
             if (_notice != "")
             {
                 statusLabel.Text = _notice;
             }
         }
 
-        private void FinishSending(string text, int oldCount)
+        private void FinishSending(string text, ChatMessage? lastMessage)
         {
             // If nothing came back, the message isn't saved either. Give it back, to try again.
-            if (_conversation!.Messages.Count == oldCount)
+            List<string> unread = _inbox.TakeAll();
+            if (_conversation!.Messages.LastOrDefault() == lastMessage)
             {
-                messageTextBox.Text = text;
-                if (oldCount == 0)
+                unread.Insert(0, text);
+                if (lastMessage == null)
                 {
                     _database.DeleteSession(_conversation.Session.Id);
                     _conversation = null;
                 }
                 _page.Show(_conversation?.Messages ?? []);
+            }
+            if (unread.Count > 0)
+            {
+                unread.Add(messageTextBox.Text);  // what the user is typing right now
+                messageTextBox.Text = string.Join(Environment.NewLine, unread).Trim();
             }
 
             ShowSessions();
@@ -408,13 +450,19 @@ namespace Cozmos.Chat
         private void StartMessage(ChatMessage message)
         {
             _page.Add(message);
-            _unfinished = message.Role == ChatMessage.User ? null : message;
+            bool isGrowing = message.Role == ChatMessage.Assistant || message.Role == ChatMessage.Tool;
+            _unfinished = isGrowing ? message : null;
+
+            // He goes on, so an earlier problem is over.
+            _notice = "";
+            statusLabel.Text = _busyText;
         }
 
         private void FinishMessage(ChatMessage message)
         {
             _unfinished = null;
-            _page.UpdateLast(message, message.IsComplete ? "" : "(not finished)");
+            bool isCutOff = !message.IsComplete && message.Text != "";
+            _page.UpdateLast(message, isCutOff ? "(not finished)" : "");
         }
 
         /// <summary>Ten times a second is smooth enough, and much less work than drawing every word.</summary>
@@ -427,11 +475,16 @@ namespace Cozmos.Chat
             }
         }
 
-        /// <summary>While Cozmo replies, only the Stop button and the message box can be used.</summary>
+        /// <summary>While Cozmo is busy, you can still stop him, write to him, and connect him.</summary>
         private void SetControlsEnabled(bool enabled)
         {
-            sidePanel.Enabled = enabled;
+            newButton.Enabled = enabled;
+            sessionList.Enabled = enabled;
+            renameButton.Enabled = enabled && _conversation != null;
+            deleteButton.Enabled = enabled && _conversation != null;
             topPanel.Enabled = enabled;
+            agentCheckBox.Enabled = enabled;
+            messageTextBox.PlaceholderText = enabled ? "Say something to Cozmo" : "Press Enter to tell him something while he is busy";
             sendButton.Text = enabled ? "Send" : "STOP";
             sendButton.BackColor = enabled ? SystemColors.Control : Color.OrangeRed;
             sendButton.UseVisualStyleBackColor = enabled;

@@ -1,4 +1,5 @@
 using Cozmos.Agent.Model;
+using Cozmos.Agent.Storage;
 
 namespace Cozmos.Chat
 {
@@ -6,10 +7,11 @@ namespace Cozmos.Chat
     public partial class SettingsForm : Form
     {
         /// <param name="settings">What to start with.</param>
-        /// <param name="compactionPrompt">Tells the model how to summarize a long chat.</param>
-        public SettingsForm(ModelSettings settings, string compactionPrompt)
+        /// <param name="prompts">The prompts that the program itself uses. They change while the user types.</param>
+        public SettingsForm(ModelSettings settings, List<UtilityPrompt> prompts)
         {
             InitializeComponent();
+            Prompts = prompts;
             serverTextBox.Text = settings.ServerUrl;
             keyTextBox.Text = settings.ApiKey;
             modelList.Text = settings.ModelName;
@@ -18,7 +20,10 @@ namespace Cozmos.Chat
             contextNumber.Value = Limit(contextNumber, settings.ContextLength);
             newTokensNumber.Value = Limit(newTokensNumber, settings.MaxNewTokens);
             compactionNumber.Value = Limit(compactionNumber, settings.CompactionTarget);
-            promptTextBox.Text = compactionPrompt.ReplaceLineEndings();
+            photosNumber.Value = Limit(photosNumber, settings.MaxPhotos);
+            promptList.DisplayMember = nameof(UtilityPrompt.Name);
+            promptList.Items.AddRange(prompts.ToArray());
+            promptList.SelectedIndex = 0;
         }
 
         /// <summary>What the user filled in.</summary>
@@ -31,10 +36,21 @@ namespace Cozmos.Chat
             ReasoningEffort = effortList.Text.Trim(),
             ContextLength = (int)contextNumber.Value,
             MaxNewTokens = (int)newTokensNumber.Value,
-            CompactionTarget = (int)compactionNumber.Value
+            CompactionTarget = (int)compactionNumber.Value,
+            MaxPhotos = (int)photosNumber.Value
         };
 
-        public string CompactionPrompt => promptTextBox.Text.Trim();
+        public List<UtilityPrompt> Prompts { get; }
+
+        private void PromptList_SelectedIndexChanged(object? sender, EventArgs e)
+        {
+            promptTextBox.Text = ((UtilityPrompt)promptList.SelectedItem!).Prompt.ReplaceLineEndings();
+        }
+
+        private void PromptTextBox_TextChanged(object? sender, EventArgs e)
+        {
+            ((UtilityPrompt)promptList.SelectedItem!).Prompt = promptTextBox.Text.Trim();
+        }
 
         /// <summary>A NumericUpDown throws an exception for a number outside of its limits.</summary>
         private static decimal Limit(NumericUpDown box, int number)

@@ -128,7 +128,9 @@ namespace Cozmos.Agent.Model
                 {
                     // The answer itself is the only place where vLLM says what is wrong.
                     string answer = await response.Content.ReadAsStringAsync(cancellationToken);
-                    throw new ModelException($"The model server said no ({(int)response.StatusCode}): {ReadProblem(answer)}");
+                    int status = (int)response.StatusCode;
+                    bool isOurMistake = status >= 400 && status < 500 && status != 408 && status != 429;  // not a timeout, or too busy
+                    throw new ModelException($"The model server said no ({status}): {ReadProblem(answer)}", !isOurMistake);
                 }
             }
             return response;

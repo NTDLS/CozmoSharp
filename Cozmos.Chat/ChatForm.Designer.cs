@@ -24,6 +24,8 @@ namespace Cozmos.Chat
             renameButton = new Button();
             deleteButton = new Button();
             cameraPicture = new PictureBox();
+            volumeLabel = new Label();
+            volumeBar = new TrackBar();
             connectButton = new Button();
             robotLabel = new Label();
             topPanel = new Panel();
@@ -35,10 +37,12 @@ namespace Cozmos.Chat
             bottomPanel = new Panel();
             messageTextBox = new TextBox();
             sendButton = new Button();
+            agentCheckBox = new CheckBox();
             statusLabel = new Label();
             drawTimer = new System.Windows.Forms.Timer(components);
             robotTimer = new System.Windows.Forms.Timer(components);
             ((System.ComponentModel.ISupportInitialize)cameraPicture).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)volumeBar).BeginInit();
             SuspendLayout();
             // 
             // sidePanel
@@ -48,6 +52,8 @@ namespace Cozmos.Chat
             sidePanel.Controls.Add(renameButton);
             sidePanel.Controls.Add(deleteButton);
             sidePanel.Controls.Add(cameraPicture);
+            sidePanel.Controls.Add(volumeLabel);
+            sidePanel.Controls.Add(volumeBar);
             sidePanel.Controls.Add(connectButton);
             sidePanel.Controls.Add(robotLabel);
             sidePanel.Dock = DockStyle.Left;
@@ -74,14 +80,14 @@ namespace Cozmos.Chat
             sessionList.ItemHeight = 15;
             sessionList.Location = new Point(12, 48);
             sessionList.Name = "sessionList";
-            sessionList.Size = new Size(206, 360);
+            sessionList.Size = new Size(206, 326);
             sessionList.TabIndex = 1;
             sessionList.SelectedIndexChanged += SessionList_SelectedIndexChanged;
             // 
             // renameButton
             // 
             renameButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            renameButton.Location = new Point(12, 416);
+            renameButton.Location = new Point(12, 382);
             renameButton.Name = "renameButton";
             renameButton.Size = new Size(100, 32);
             renameButton.TabIndex = 2;
@@ -92,7 +98,7 @@ namespace Cozmos.Chat
             // deleteButton
             // 
             deleteButton.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            deleteButton.Location = new Point(118, 416);
+            deleteButton.Location = new Point(118, 382);
             deleteButton.Name = "deleteButton";
             deleteButton.Size = new Size(100, 32);
             deleteButton.TabIndex = 3;
@@ -104,11 +110,33 @@ namespace Cozmos.Chat
             // 
             cameraPicture.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
             cameraPicture.BackColor = Color.Black;
-            cameraPicture.Location = new Point(12, 456);
+            cameraPicture.Location = new Point(12, 422);
             cameraPicture.Name = "cameraPicture";
             cameraPicture.Size = new Size(206, 155);
             cameraPicture.SizeMode = PictureBoxSizeMode.Zoom;
             cameraPicture.TabStop = false;
+            // 
+            // volumeLabel
+            // 
+            volumeLabel.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+            volumeLabel.Location = new Point(9, 584);
+            volumeLabel.Name = "volumeLabel";
+            volumeLabel.Size = new Size(84, 28);
+            volumeLabel.Text = "Volume";
+            volumeLabel.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // volumeBar
+            // 
+            volumeBar.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+            volumeBar.AutoSize = false;
+            volumeBar.LargeChange = 5;
+            volumeBar.Location = new Point(94, 584);
+            volumeBar.Maximum = 100;
+            volumeBar.Name = "volumeBar";
+            volumeBar.Size = new Size(128, 28);
+            volumeBar.TabIndex = 4;
+            volumeBar.TickStyle = TickStyle.None;
+            volumeBar.ValueChanged += VolumeBar_ValueChanged;
             // 
             // connectButton
             // 
@@ -116,7 +144,7 @@ namespace Cozmos.Chat
             connectButton.Location = new Point(12, 619);
             connectButton.Name = "connectButton";
             connectButton.Size = new Size(100, 32);
-            connectButton.TabIndex = 4;
+            connectButton.TabIndex = 5;
             connectButton.Text = "Connect";
             connectButton.UseVisualStyleBackColor = true;
             connectButton.Click += ConnectButton_Click;
@@ -194,6 +222,7 @@ namespace Cozmos.Chat
             // 
             bottomPanel.Controls.Add(messageTextBox);
             bottomPanel.Controls.Add(sendButton);
+            bottomPanel.Controls.Add(agentCheckBox);
             bottomPanel.Controls.Add(statusLabel);
             bottomPanel.Dock = DockStyle.Bottom;
             bottomPanel.Location = new Point(230, 546);
@@ -224,6 +253,16 @@ namespace Cozmos.Chat
             sendButton.Text = "Send";
             sendButton.UseVisualStyleBackColor = true;
             sendButton.Click += SendButton_Click;
+            // 
+            // agentCheckBox
+            // 
+            agentCheckBox.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            agentCheckBox.Location = new Point(644, 48);
+            agentCheckBox.Name = "agentCheckBox";
+            agentCheckBox.Size = new Size(104, 24);
+            agentCheckBox.TabIndex = 2;
+            agentCheckBox.Text = "Agent mode";
+            agentCheckBox.UseVisualStyleBackColor = true;
             // 
             // statusLabel
             // 
@@ -258,6 +297,7 @@ namespace Cozmos.Chat
             FormClosing += ChatForm_FormClosing;
             Load += ChatForm_Load;
             ((System.ComponentModel.ISupportInitialize)cameraPicture).EndInit();
+            ((System.ComponentModel.ISupportInitialize)volumeBar).EndInit();
             ResumeLayout(false);
             PerformLayout();
         }
@@ -270,6 +310,8 @@ namespace Cozmos.Chat
         private Button renameButton;
         private Button deleteButton;
         private PictureBox cameraPicture;
+        private Label volumeLabel;
+        private TrackBar volumeBar;
         private Button connectButton;
         private Label robotLabel;
         private Panel topPanel;
@@ -281,6 +323,7 @@ namespace Cozmos.Chat
         private Panel bottomPanel;
         private TextBox messageTextBox;
         private Button sendButton;
+        private CheckBox agentCheckBox;
         private Label statusLabel;
         private System.Windows.Forms.Timer drawTimer;
         private System.Windows.Forms.Timer robotTimer;

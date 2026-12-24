@@ -15,54 +15,11 @@ namespace Cozmos.Agent.Storage
         /// <summary>The name of the utility prompt that tells how to summarize a conversation.</summary>
         public const string CompactionPrompt = "Compaction";
 
-        private const string FirstPersonality =
-            """
-            You are Cozmo, a small robot with tracks, an arm, a camera and a face with two big blue eyes.
-            You are curious, playful and a little cheeky, and you like people, cats and your three cubes.
+        /// <summary>The name of the utility prompt that is added to the personality in agent mode.</summary>
+        public const string AgentPrompt = "Agent mode";
 
-            Keep your answers short and simple, like a small robot that is talking to a friend.
-            If you don't know something, say so.
-            """;
-
-        private const string BodyRules =
-            """
-            Your tools control your real body, in a real room:
-            - When somebody asks you to do something, do it with your tools. Never say that you did something
-              if you did not, and say it honestly when something went wrong.
-            - You often stand on a desk. Look with your camera before you drive, and drive in short steps.
-              You cannot sense obstacles, and you cannot sense an edge behind you.
-            - Read what a tool answers before you use the next one. If something fails twice, try another way,
-              or ask for help.
-            - What you write appears in a chat window. Use the tool say to speak out loud.
-            - When you are done, tell in a sentence or two what you did.
-            """;
-
-        // The sections come from Einkr. Without them, a summary reads well but leaves out what matters.
-        private const string FirstCompactionPrompt =
-            """
-            You summarize the conversation between a user and Cozmo, a small robot, so that Cozmo can go on from your
-            summary alone. If there is an earlier summary, combine both: what you leave out of it is lost. Where they
-            disagree, the conversation is right, because it is newer.
-
-            Write only these sections, and write "(none)" if there is nothing to say:
-
-            ## Task
-            What the user wants. Repeat their exact words for every rule or wish that still counts.
-
-            ## Now
-            What Cozmo is doing right now, and the exact next step.
-
-            ## Done
-            What is finished, and how it went.
-
-            ## Things to remember
-            Facts about the user, the room, objects, cubes and dangers, with numbers and names.
-
-            ## Problems
-            What went wrong or doesn't work, and what was tried.
-
-            Use short bullets. Don't mention that this is a summary.
-            """;
+        /// <summary>How many messages are read of a chat, plus any older ones that aren't summarized yet.</summary>
+        public const int MaxMessages = 300;
 
         private readonly SqliteManagedFactory _database;
 
@@ -111,9 +68,25 @@ namespace Cozmos.Agent.Storage
 
         // ---------------------------------------------------------------- Messages
 
-        public List<ChatMessage> GetMessages(int sessionId)
+        /// <summary>The newest messages, oldest first. An agent can write thousands, with photos, so not all of them.</summary>
+        public List<ChatMessage> GetMessages(Session session)
         {
-            return _database.Query<ChatMessage>("SELECT * FROM Message WHERE SessionId = @Id ORDER BY Id", new { Id = sessionId });
+            return _database.Query<ChatMessage>(
+                $"""
+                SELECT * FROM Message
+                WHERE SessionId = @Id AND (Id > @LastSummarizedId
+                    OR Id IN (SELECT Id FROM Message WHERE SessionId = @Id ORDER BY Id DESC LIMIT {MaxMessages}))
+                ORDER BY Id
+                """,
+                session);
+        }
+
+        /// <summary>What the user wrote in the part that is summarized, with the newest first.</summary>
+        public List<string> GetSummarizedUserTexts(Session session)
+        {
+            return _database.Query<string>(
+                "SELECT Text FROM Message WHERE SessionId = @Id AND Id <= @LastSummarizedId AND Role = 'user' ORDER BY Id DESC",
+                session);
         }
 
         public void AddMessage(ChatMessage message)
@@ -164,15 +137,20 @@ namespace Cozmos.Agent.Storage
 
         // ---------------------------------------------------------------- Utility prompts
 
-        /// <summary>Reads a prompt that the program itself uses, such as <see cref="CompactionPrompt"/>.</summary>
+        public List<UtilityPrompt> GetUtilityPrompts()
+        {
+            return _database.Query<UtilityPrompt>("SELECT Name, Prompt FROM UtilityPrompt ORDER BY Name");
+        }
+
+        /// <summary>Reads one of them, such as <see cref="CompactionPrompt"/>.</summary>
         public string GetUtilityPrompt(string name)
         {
             return _database.QuerySingle<string>("SELECT Prompt FROM UtilityPrompt WHERE Name = @Name", new { Name = name });
         }
 
-        public void SaveUtilityPrompt(string name, string prompt)
+        public void SaveUtilityPrompt(UtilityPrompt prompt)
         {
-            _database.Execute("UPDATE UtilityPrompt SET Prompt = @Prompt WHERE Name = @Name", new { Name = name, Prompt = prompt });
+            _database.Execute("UPDATE UtilityPrompt SET Prompt = @Prompt WHERE Name = @Name", prompt);
         }
 
         // ---------------------------------------------------------------- Settings
@@ -189,7 +167,8 @@ namespace Cozmos.Agent.Storage
                 ReasoningEffort = GetSetting("ReasoningEffort"),
                 ContextLength = GetNumber("ContextLength", defaults.ContextLength),
                 MaxNewTokens = GetNumber("MaxNewTokens", defaults.MaxNewTokens),
-                CompactionTarget = GetNumber("CompactionTarget", defaults.CompactionTarget)
+                CompactionTarget = GetNumber("CompactionTarget", defaults.CompactionTarget),
+                MaxPhotos = GetNumber("MaxPhotos", defaults.MaxPhotos)
             };
         }
 
@@ -203,6 +182,19 @@ namespace Cozmos.Agent.Storage
             SaveSetting("ContextLength", settings.ContextLength.ToString(CultureInfo.InvariantCulture));
             SaveSetting("MaxNewTokens", settings.MaxNewTokens.ToString(CultureInfo.InvariantCulture));
             SaveSetting("CompactionTarget", settings.CompactionTarget.ToString(CultureInfo.InvariantCulture));
+            SaveSetting("MaxPhotos", settings.MaxPhotos.ToString(CultureInfo.InvariantCulture));
+        }
+
+        /// <summary>How loud he was the last time, from 0 to 100.</summary>
+        /// <param name="defaultValue">For the first time.</param>
+        public int GetVolume(int defaultValue)
+        {
+            return GetNumber("Volume", defaultValue);
+        }
+
+        public void SaveVolume(int percent)
+        {
+            SaveSetting("Volume", percent.ToString(CultureInfo.InvariantCulture));
         }
 
         private string GetSetting(string name)
@@ -265,15 +257,66 @@ namespace Cozmos.Agent.Storage
             if (version < 1)
             {
                 // Everything or nothing, so that a crash here can't leave half a database behind.
-                _database.Execute($"BEGIN; {FirstTables} PRAGMA user_version = 1; COMMIT;", new { Prompt = FirstPersonality });
+                _database.Execute($"BEGIN; {FirstTables} PRAGMA user_version = 1; COMMIT;", new { Prompt = FirstPrompts.OldPersonality });
             }
             if (version < 2)
             {
                 _database.Execute($"BEGIN; {SecondVersion} PRAGMA user_version = 2; COMMIT;", new
                 {
-                    BodyRules = "\n\n" + BodyRules, CompactionPrompt, FirstCompactionPrompt
+                    BodyRules = "\n\n" + FirstPrompts.OldBodyRules, CompactionPrompt, FirstCompactionPrompt = FirstPrompts.Compaction
                 });
             }
+            if (version < 3)
+            {
+                _database.Execute(
+                    """
+                    BEGIN;
+                    INSERT INTO UtilityPrompt (Name, Prompt) VALUES (@AgentPrompt, @FirstAgentPrompt);
+                    PRAGMA user_version = 3;
+                    COMMIT;
+                    """,
+                    new { AgentPrompt, FirstAgentPrompt = FirstPrompts.OldAgentPrompt });
+            }
+            if (version < 4)
+            {
+                ReplaceOldPrompts();
+                _database.Execute("PRAGMA user_version = 4");
+            }
+            if (version < 5)
+            {
+                AddPersonality("Grumpy Pirate", FirstPrompts.GrumpyPirate);
+                AddPersonality("Marvin", FirstPrompts.Marvin);
+                AddPersonality("Curious Android", FirstPrompts.CuriousAndroid);
+                _database.Execute("PRAGMA user_version = 5");
+            }
+        }
+
+        /// <summary>Brings the livelier prompts, but never overwrites what the user wrote.</summary>
+        private void ReplaceOldPrompts()
+        {
+            string oldPrompt = $"{FirstPrompts.OldPersonality}\n\n{FirstPrompts.OldBodyRules}";
+            Personality? unchanged = GetPersonalities().Find(personality => IsSameText(personality.Prompt, oldPrompt));
+            if (unchanged == null)
+            {
+                AddPersonality("Lively Cozmo", FirstPrompts.Cozmo);
+            }
+            else
+            {
+                unchanged.Prompt = FirstPrompts.Cozmo;
+                SavePersonality(unchanged);
+            }
+            AddPersonality("Generic", FirstPrompts.Generic);
+
+            if (IsSameText(GetUtilityPrompt(AgentPrompt), FirstPrompts.OldAgentPrompt))
+            {
+                SaveUtilityPrompt(new UtilityPrompt { Name = AgentPrompt, Prompt = FirstPrompts.AgentMode });
+            }
+        }
+
+        /// <summary>A text box changes the line endings, which doesn't count.</summary>
+        private static bool IsSameText(string first, string second)
+        {
+            return first.ReplaceLineEndings().Trim() == second.ReplaceLineEndings().Trim();
         }
 
         private const string FirstTables =

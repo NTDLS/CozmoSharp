@@ -114,6 +114,10 @@ namespace Cozmos.Agent
                     : message.Text[..MaxToolTextLength] + " (cut off)";
                 return $"[Tool {message.ToolText}]: {result}";
             }
+            if (message.Role == ChatMessage.Automatic)
+            {
+                return $"[Automatic]: {message.Text}";
+            }
             return message.Role == ChatMessage.User ? $"[User]: {message.Text}" : $"[Cozmo]: {message.Text}";
         }
 

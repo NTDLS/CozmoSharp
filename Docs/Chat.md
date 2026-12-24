@@ -3,7 +3,7 @@
 A Windows app to chat with Cozmo, and to let him do things: "find a cube and pick it up". It talks
 straight to your own model server and to Cozmo, so it needs no web API and no MCP.
 
-Agent mode, for tasks that go on until you stop them, comes in the next step.
+In agent mode he goes on until you stop him: "guard my desk from the cat".
 
 ## Quick start
 
@@ -17,16 +17,43 @@ Agent mode, for tasks that go on until you stop them, comes in the next step.
 
 The model has to support tools. To see through his camera, it also has to accept images.
 
+## Agent mode
+
+Check **Agent mode**, type a task, and press Enter. He works on it until you press **STOP**.
+
+- **Waiting:** when there is nothing to do, he uses the tool `wait_for_event`. The model rests until something
+  moves in front of his camera, he is picked up or put down, his battery gets low, you write to him, or the time
+  is up. When something moves, he gets a photo and decides if it matters.
+- **Between events** he looks around and fidgets, with pauses of mostly 10 to 40 seconds. That comes from the
+  agent prompt. For a calmer or a busier Cozmo, change "Living, not waiting" in it.
+- **What wakes him by mistake:** a TV, a monitor, or a light that goes on. Point him away from it, or tell him
+  to ignore movement. He can only notice movement while he sits still, and only in front of him.
+- **Changing the task:** just type while he works, and press Enter. He reads it after the step he is on, or at
+  once if he is waiting. This also works without agent mode.
+- **If he only talks** and does nothing, the program tells him to go on. You see that as a gray line. Each time
+  in a row it waits longer, so that he doesn't keep the server busy for nothing.
+- **If the server is gone** for a moment, he tries again for about 8 minutes. If it doesn't work right from the
+  start, or the server refuses the request itself, he stops and you see why.
+- **If he gets stuck:** exactly the same step more than 5 times in a row is refused, except for waiting.
+- **The PC stays awake** while he is busy, but the screen can turn off.
+- **He can't find his charger yet.** With a low battery he should stop driving, say it, and wait for you.
+
 ## Good to know
 
 - **STOP** stops Cozmo at once, and then the model. What he already said and did is kept. If there was
   nothing yet, you get your message back.
+- **Old messages:** the window shows the newest 300. All of them, with their photos, stay in the database until
+  you delete the chat, so a long agent run can make that file large.
 - **Tools:** each one he uses is a line in the chat. Click it to see what it told him.
-- **Photos:** the model only gets the newest 3 again, because they take a lot of room. You keep them all.
-- **Safety:** his reflexes and speed limits are in the library, so they work here too. After 50 tools in a
-  row he stops and waits for you. The model can't change his volume.
-- **Personalities** are the system prompts: who he is and how he behaves. Each chat remembers its own.
-  A change works from the next message on.
+- **Photos:** the model only gets the newest one, unless you raise `MaxPhotos`. You keep them all.
+- **Safety:** his reflexes and speed limits are in the library, so they work here too. Without agent
+  mode, he stops after 50 steps in a row and waits for you. The model can't change his volume.
+- **Volume:** the slider below his camera. It starts at 5%, works right away, also while he is busy, and is
+  remembered for the next time.
+- **Personalities** are the system prompts: who he is and how he behaves. `Cozmo` is the lively default.
+  There are also `Grumpy Pirate`, `Marvin` (a gloomy genius) and `Curious Android`, and `Generic` has no character
+  of its own. **Add** copies the one that is open, so you can start
+  from either. Each chat remembers its own, and a change works from the next message on.
 - **Thinking** is slower. His thoughts are saved with the chat, but not sent back to the model.
 - **HTML** that the model writes is shown as plain text. Links open in your own browser.
 - **Your data** is in `%LOCALAPPDATA%\Cozmos.Chat\Cozmo.db`, an SQLite file. The API key in it is
@@ -43,13 +70,23 @@ They are saved in the `Setting` table of the database.
 | `ContextLength` | 60,000 | How many tokens a chat can take, including the next reply |
 | `MaxNewTokens` | 8,000 | How many tokens it can write in one reply, including its thoughts |
 | `CompactionTarget` | 50,000 | When a turn ends with more tokens than this, the older part is summarized |
+| `MaxPhotos` | 1 | How many of the newest photos the model gets each time. 0 is for a model that can't see |
+
+If the server says "At most 1 image(s) may be provided", `MaxPhotos` is higher than it allows. To allow more,
+start vLLM with, for example, `--limit-mm-per-prompt '{"image": 3}'`.
 
 **Compaction:** the newest messages, about 8,000 tokens, stay word for word, and the model gets a summary of
-the rest. You still see the whole chat. If it fails, it is tried again with your next message. The prompt for
-it is in the settings window, and is saved in the `UtilityPrompt` table.
+the rest. What you wrote yourself also stays word for word, up to 4,000 characters, so that he never forgets his
+task. If it fails, it is tried again with your next message.
 
-It only happens between turns. A single turn that uses many tools can still fill the last 10,000 tokens, and
-then he says that the chat is full.
+In a chat it only happens between turns, so a single turn with many tools can still fill the last 10,000 tokens,
+and then he says that the chat is full. In agent mode it happens between two steps.
+
+**Prompts:** these are in the settings window too, and saved in the `UtilityPrompt` table. You never have to touch
+them. The first texts are in `FirstPrompts.cs`, and an update never overwrites one that you changed.
+
+- `Agent mode`: added after the personality while he works by himself.
+- `Compaction`: how to summarize a long chat.
 
 ## How the code is divided
 
@@ -60,6 +97,9 @@ then he says that the chat is full.
 | `Cozmos.Agent/Storage/CozmoDatabase.cs` | All the SQL, and the tables |
 | `Cozmos.Agent/Conversation.cs` | One open chat: sends, uses tools until there is an answer, and saves |
 | `Cozmos.Agent/Compactor.cs` | Summarizes the older part of a long chat |
+| `Cozmos.Agent/Inbox.cs` | What you write while he is busy |
+| `Cozmos.Agent/Tools/EventWatcher.cs` | Waits until something happens |
+| `Cozmos.Library/Vision/MovementDetector.cs` | Compares photos to notice movement |
 | `Cozmos.Agent/Tools/CozmoTools.cs` | What the model can do with Cozmo |
 | `Cozmos.Agent/Tools/ToolBox.cs` | Turns those methods into tools for the model, and runs them |
 | `Cozmos.Chat/ChatForm.cs` | The window |

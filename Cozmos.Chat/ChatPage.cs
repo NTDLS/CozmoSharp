@@ -73,7 +73,7 @@ namespace Cozmos.Chat
         /// <summary>Turns what somebody said into HTML. What the user typed stays exactly as it was typed.</summary>
         public static string ToHtml(ChatMessage message)
         {
-            return message.Role == ChatMessage.User
+            return message.Role == ChatMessage.User || message.Role == ChatMessage.Automatic
                 ? WebUtility.HtmlEncode(message.Text)
                 : Markdown.ToHtml(message.Text, Pipeline);
         }

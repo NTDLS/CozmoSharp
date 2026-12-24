@@ -16,8 +16,17 @@ namespace Cozmos.Agent
         /// <summary>So that a confused model can't go on forever.</summary>
         private const int MaxRounds = 50;
 
-        /// <summary>Photos take a lot of room, so the model only gets the newest ones again.</summary>
-        private const int MaxPhotos = 3;
+        /// <summary>In agent mode, how often to try again if the server doesn't answer. That takes about 8 minutes.</summary>
+        private const int MaxFailures = 10;
+
+        /// <summary>Doing exactly the same thing more often than this in a row leads nowhere.</summary>
+        private const int MaxRepeats = 5;
+
+        private const string GoOnText =
+            "You are still in agent mode. Go on with your task, or use wait_for_event if there is nothing to do right now.";
+
+        /// <summary>What the user said is worth more than any summary of it, so this many characters stay.</summary>
+        private const int MaxUserTextLength = 4_000;
 
         /// <summary>With less room than this, the model couldn't say anything useful.</summary>
         private const int MinNewTokens = 500;
@@ -25,15 +34,20 @@ namespace Cozmos.Agent
         private readonly CozmoDatabase _database;
         private readonly Compactor _compactor;
         private readonly ToolBox _tools;
+        private readonly Inbox _inbox;
         private readonly List<ChatMessage> _messages;
+        private bool _isAgent;
+        private string _lastCall = "";
+        private int _repeats;
 
-        public Conversation(CozmoDatabase database, Session session, ToolBox tools)
+        public Conversation(CozmoDatabase database, Session session, ToolBox tools, Inbox inbox)
         {
             _database = database;
             _tools = tools;
+            _inbox = inbox;
             _compactor = new Compactor(database);
             Session = session;
-            _messages = database.GetMessages(session.Id);
+            _messages = database.GetMessages(session);
         }
 
         /// <summary>A new message begins. It can still be empty, and grow until MessageFinished.</summary>
@@ -46,34 +60,34 @@ namespace Cozmos.Agent
 
         public Session Session { get; }
 
-        /// <summary>The saved messages, oldest first.</summary>
+        /// <summary>In agent mode, pauses get longer in steps of this. Tests use a shorter one.</summary>
+        public TimeSpan ShortPause { get; init; } = TimeSpan.FromSeconds(5);
+
+        /// <summary>The newest saved messages, oldest first.</summary>
         public IReadOnlyList<ChatMessage> Messages => _messages;
 
         /// <summary>
-        /// Sends a message, and returns when the model has answered it. If it fails or is stopped, whatever
-        /// was written or done so far is kept. If there is nothing to keep, the user's message is taken back
-        /// too, so that it can be sent again.
+        /// Sends a message, and returns when the model has answered it. In agent mode he never returns by himself,
+        /// but works on the message until he is stopped. If it fails or is stopped, whatever was written or done so
+        /// far is kept. If there is nothing to keep, the user's message is taken back too, to send it again.
         /// </summary>
-        public async Task SendAsync(string text, ModelServer server, CancellationToken cancellationToken)
+        public async Task SendAsync(string text, bool isAgent, ModelServer server, CancellationToken cancellationToken)
         {
+            _isAgent = isAgent;
+            _lastCall = "";
             await CompactIfNeededAsync(server, cancellationToken);  // in case that failed last time
 
-            ChatMessage question = new ChatMessage { SessionId = Session.Id, Role = ChatMessage.User, Text = text };
-            MessageStarted?.Invoke(question);
-            Save(question);
+            ChatMessage question = AddMessage(ChatMessage.User, text);
             try
             {
-                for (int round = 1; round <= MaxRounds; round++)
+                if (isAgent)
                 {
-                    ChatMessage reply = await AskAsync(server, cancellationToken);
-                    if (reply.ToolCalls.Count == 0)
-                    {
-                        await CompactIfNeededAsync(server, cancellationToken);
-                        return;
-                    }
-                    await UseToolsAsync(reply.ToolCalls, cancellationToken);
+                    await WorkAsync(question, server, cancellationToken);
                 }
-                throw new ModelException($"He did {MaxRounds} things in a row, so he was stopped. Tell him to go on if you like.");
+                else
+                {
+                    await AnswerAsync(server, cancellationToken);
+                }
             }
             finally
             {
@@ -84,6 +98,86 @@ namespace Cozmos.Agent
                 }
                 _database.SaveSession(Session);
             }
+        }
+
+        /// <summary>Lets the model use its tools until it has an answer.</summary>
+        private async Task AnswerAsync(ModelServer server, CancellationToken cancellationToken)
+        {
+            for (int round = 1; round <= MaxRounds; round++)
+            {
+                ChatMessage reply = await AskAsync(server, cancellationToken);
+                await UseToolsAsync(reply.ToolCalls, cancellationToken);
+                if (!ReadInbox() && reply.ToolCalls.Count == 0)
+                {
+                    await CompactIfNeededAsync(server, cancellationToken);
+                    return;
+                }
+            }
+            throw new ModelException($"He did {MaxRounds} things in a row, so he was stopped. Tell him to go on if you like.");
+        }
+
+        /// <summary>Agent mode: goes on until the user stops it, or until the server is gone for too long.</summary>
+        private async Task WorkAsync(ChatMessage question, ModelServer server, CancellationToken cancellationToken)
+        {
+            int failures = 0;
+            int repliesWithoutTools = 0;
+            while (true)
+            {
+                ReadInbox();
+                if (_messages[^1].Role == ChatMessage.Assistant)
+                {
+                    // He only talked, or was cut off. The more often that happens, the longer he has to wait.
+                    await PauseAsync(ShortPause * Math.Min(repliesWithoutTools - 1, 12), cancellationToken);
+                    if (!ReadInbox())
+                    {
+                        AddMessage(ChatMessage.Automatic, GoOnText);
+                    }
+                }
+                await CompactIfNeededAsync(server, cancellationToken);
+                _database.SaveSession(Session);
+
+                try
+                {
+                    ChatMessage reply = await AskAsync(server, cancellationToken);
+                    failures = 0;
+                    repliesWithoutTools = reply.ToolCalls.Count == 0 ? repliesWithoutTools + 1 : 0;
+                    await UseToolsAsync(reply.ToolCalls, cancellationToken);
+                }
+                catch (ModelException exception) when (exception.CanRetry && _messages[^1] != question && failures < MaxFailures)
+                {
+                    // The server may be restarting. If it never worked at all, the user has to know right away.
+                    failures++;
+                    TimeSpan pause = ShortPause * Math.Min(failures * failures, 12);
+                    StatusChanged?.Invoke($"{exception.Message} He tries again in {pause.TotalSeconds:F0} seconds.");
+                    await PauseAsync(pause, cancellationToken);
+                }
+            }
+        }
+
+        /// <summary>Waits, but not any longer once the user writes something.</summary>
+        private async Task PauseAsync(TimeSpan pause, CancellationToken cancellationToken)
+        {
+            DateTime end = DateTime.UtcNow + pause;
+            while (DateTime.UtcNow < end && !_inbox.HasMessages)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(100), cancellationToken);
+            }
+        }
+
+        /// <summary>Adds what the user wrote in the meantime. Returns false if there was nothing.</summary>
+        private bool ReadInbox()
+        {
+            List<string> texts = _inbox.TakeAll();
+            texts.ForEach(text => AddMessage(ChatMessage.User, text));
+            return texts.Count > 0;
+        }
+
+        private ChatMessage AddMessage(string role, string text)
+        {
+            ChatMessage message = new ChatMessage { SessionId = Session.Id, Role = role, Text = text };
+            Save(message);
+            MessageStarted?.Invoke(message);
+            return message;
         }
 
         /// <summary>
@@ -101,12 +195,21 @@ namespace Cozmos.Agent
             try
             {
                 bool isDone = await _compactor.CompactAsync(Session, GetUnsummarized(), server, cancellationToken);
+                ForgetOldMessages();
                 StatusChanged?.Invoke(isDone ? "The older part of this chat was summarized." : "");
             }
             catch (ModelException exception)
             {
                 StatusChanged?.Invoke($"Summarizing failed. {exception.Message}");
             }
+        }
+
+        /// <summary>They stay in the database. Without this, an agent would fill the memory with photos.</summary>
+        private void ForgetOldMessages()
+        {
+            int tooMany = _messages.Count - CozmoDatabase.MaxMessages;
+            int summarized = _messages.Count(message => message.Id <= Session.LastSummarizedId);
+            _messages.RemoveRange(0, Math.Clamp(tooMany, 0, summarized));
         }
 
         private List<ChatMessage> GetUnsummarized()
@@ -154,7 +257,7 @@ namespace Cozmos.Agent
 
             ModelRequest request = new ModelRequest
             {
-                Messages = GetModelMessages(),
+                Messages = GetModelMessages(server.Settings.MaxPhotos),
                 Tools = _tools.Definitions.ToList(),
                 MaxNewTokens = Math.Min(server.Settings.MaxNewTokens, room),
                 EnableThinking = server.Settings.EnableThinking
@@ -209,6 +312,11 @@ namespace Cozmos.Agent
             {
                 return new ToolResult("Not done, because the user stopped you.");
             }
+            if (IsRepeatedTooOften(call))
+            {
+                return new ToolResult($"Not done, because you did exactly this {MaxRepeats} times in a row. " +
+                    "Check what that led to, and do something else first.");
+            }
             try
             {
                 return await _tools.RunAsync(call, cancellationToken);
@@ -219,21 +327,30 @@ namespace Cozmos.Agent
             }
         }
 
+        /// <summary>Models can get stuck. Only waiting again and again is fine.</summary>
+        private bool IsRepeatedTooOften(ToolCall call)
+        {
+            string text = $"{call.Name} {call.Arguments}";
+            _repeats = text == _lastCall ? _repeats + 1 : 1;
+            _lastCall = text;
+            return _repeats > MaxRepeats && call.Name != "wait_for_event";
+        }
+
         // ---------------------------------------------------------------- What the model gets to see
 
-        private List<ModelMessage> GetModelMessages()
+        private List<ModelMessage> GetModelMessages(int maxPhotos)
         {
-            // Read each time, so that a change to the personality works right away.
-            Personality personality = _database.GetPersonalities().First(item => item.Id == Session.PersonalityId);
-            List<ModelMessage> messages = new List<ModelMessage> { new ModelMessage("system", personality.Prompt) };
+            List<ModelMessage> messages = new List<ModelMessage> { new ModelMessage("system", GetSystemPrompt()) };
 
             if (Session.Summary != "")
             {
-                messages.Add(new ModelMessage(ChatMessage.User, $"(What happened earlier in this conversation)\n\n{Session.Summary}"));
+                messages.Add(new ModelMessage(ChatMessage.User,
+                    $"(What the user wrote earlier, word for word)\n\n{GetEarlierUserTexts()}\n\n" +
+                    $"(What happened earlier)\n\n{Session.Summary}"));
             }
 
             List<ChatMessage> unsummarized = GetUnsummarized();
-            HashSet<ChatMessage> withNewPhoto = unsummarized.Where(message => message.Photo != null).TakeLast(MaxPhotos).ToHashSet();
+            HashSet<ChatMessage> withNewPhoto = unsummarized.Where(message => message.Photo != null).TakeLast(maxPhotos).ToHashSet();
             List<ModelMessage> photos = new List<ModelMessage>();
             foreach (ChatMessage message in unsummarized)
             {
@@ -254,7 +371,8 @@ namespace Cozmos.Agent
                 {
                     text += "\n(The photo was removed to save room. Take a new one if you need it.)";
                 }
-                messages.Add(new ModelMessage(message.Role, text)
+                string role = message.Role == ChatMessage.Automatic ? ChatMessage.User : message.Role;
+                messages.Add(new ModelMessage(role, text)
                 {
                     ToolCalls = message.ToolCalls,
                     ToolCallId = message.Role == ChatMessage.Tool ? message.ToolCallId : null
@@ -262,6 +380,30 @@ namespace Cozmos.Agent
             }
             messages.AddRange(photos);
             return messages;
+        }
+
+        /// <summary>Read each time, so that a change to a prompt works right away.</summary>
+        private string GetSystemPrompt()
+        {
+            string prompt = _database.GetPersonalities().First(item => item.Id == Session.PersonalityId).Prompt;
+            return _isAgent ? $"{prompt}\n\n{_database.GetUtilityPrompt(CozmoDatabase.AgentPrompt)}" : prompt;
+        }
+
+        /// <summary>
+        /// After many summaries of summaries, little would be left of the task. So the user's own words stay,
+        /// oldest first. If there isn't enough room, the oldest and the longest are left out.
+        /// </summary>
+        private string GetEarlierUserTexts()
+        {
+            string result = "";
+            foreach (string text in _database.GetSummarizedUserTexts(Session))
+            {
+                if (result.Length + text.Length <= MaxUserTextLength)
+                {
+                    result = $"- {text}\n{result}";
+                }
+            }
+            return result == "" ? "(too long to repeat)" : result.TrimEnd();
         }
 
         private void Save(ChatMessage message)

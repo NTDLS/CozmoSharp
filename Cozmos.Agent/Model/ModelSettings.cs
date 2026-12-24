@@ -29,6 +29,12 @@ namespace Cozmos.Agent.Model
         /// <summary>When a turn ends with more tokens than this, the older part is summarized.</summary>
         public int CompactionTarget { get; set; } = 50_000;
 
+        /// <summary>
+        /// How many of the newest photos the model gets each time. More than the server allows is an error,
+        /// and vLLM can be set to allow only one.
+        /// </summary>
+        public int MaxPhotos { get; set; } = 1;
+
         public bool IsComplete => ServerUrl != "" && ModelName != "";
     }
 }

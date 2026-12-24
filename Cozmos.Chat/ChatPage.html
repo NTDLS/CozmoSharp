@@ -18,6 +18,7 @@
     .details { border-left: 3px solid #ddd; padding-left: 10px; white-space: pre-wrap; }
     .photo { display: block; max-width: 100%; border-radius: 6px; margin-top: 6px; }
     .tool { margin-bottom: 8px; }
+    .automatic .text { color: #888; font-size: 13px; }
     .note { color: #a05a00; font-size: 13px; }
     pre { background: #f5f5f5; border-radius: 6px; padding: 10px; overflow-x: auto; }
     code { font-family: Consolas, monospace; font-size: 14px; }
@@ -31,6 +32,9 @@
 <script nonce="cozmo">
     const list = document.getElementById("messages");
 
+    // An agent can work all night. The older messages are still in the database.
+    const maxMessages = 300;
+
     function isAtBottom() {
         return window.innerHeight + window.scrollY >= document.body.scrollHeight - 30;
     }
@@ -42,6 +46,9 @@
             '<details><summary></summary><div class="details"></div></details>' +
             '<div class="text"></div><img class="photo"><div class="note"></div>';
         list.append(message);
+        if (list.children.length > maxMessages) {
+            list.firstElementChild.remove();
+        }
         return message;
     }
 

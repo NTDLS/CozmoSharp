@@ -9,11 +9,14 @@ namespace Cozmos.Agent.Storage
         public const string Assistant = "assistant";
         public const string Tool = "tool";
 
+        /// <summary>Written by the program itself, to keep him going in agent mode.</summary>
+        public const string Automatic = "automatic";
+
         public int Id { get; set; }
 
         public int SessionId { get; set; }
 
-        /// <summary>Who wrote it: <see cref="User"/>, <see cref="Assistant"/> or <see cref="Tool"/>.</summary>
+        /// <summary>Who wrote it: <see cref="User"/>, <see cref="Assistant"/>, <see cref="Tool"/> or <see cref="Automatic"/>.</summary>
         public string Role { get; set; } = "";
 
         /// <summary>What was said, or the result of a tool.</summary>

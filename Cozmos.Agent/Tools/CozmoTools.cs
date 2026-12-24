@@ -18,6 +18,7 @@ namespace Cozmos.Agent.Tools
         private const float MinDistanceMm = -100;
         private const float MaxDistanceMm = 500;
         private const float MaxTurnDegrees = 360;
+        private const float MaxWaitSeconds = 600;
         private const int MaxSpeechLength = 500;
 
         /// <summary>His head and arm never stop exactly where they were told to. In degrees and millimeters.</summary>
@@ -39,10 +40,14 @@ namespace Cozmos.Agent.Tools
             "Your head stays as it is, so level it first with move_head if you look up or down. ";
 
         private readonly CozmoRobot _robot;
+        private readonly EventWatcher _watcher;
 
-        public CozmoTools(CozmoRobot robot)
+        /// <param name="robot">He doesn't have to be connected yet.</param>
+        /// <param name="inbox">A message in here ends a wait early.</param>
+        public CozmoTools(CozmoRobot robot, Inbox inbox)
         {
             _robot = robot;
+            _watcher = new EventWatcher(robot, inbox);
         }
 
         // ---------------------------------------------------------------- Senses
@@ -77,6 +82,22 @@ namespace Cozmos.Agent.Tools
         public Task<ToolResult> ScanCircle(CancellationToken cancel = default)
         {
             return Run(cancel, () => Describe(_robot.ScanCircle()));
+        }
+
+        [Description("Pauses until something happens: something moves in front of your camera, you are " +
+            "picked up or put down, your battery gets low, or the user writes to you. This is how to guard, and how to " +
+            "pass the time. First point your head and body at what you want to watch: with your head below 0 degrees you " +
+            "mostly see the floor, and at 20 to 40 you see faces. If something moves, you get a photo, " +
+            "so look if it matters. It can also be a shadow, a light or a screen.")]
+        public async Task<ToolResult> WaitForEvent(
+            [Description("How long to wait at most, from 1 to 600. You sit completely still, so 10 to 40 looks alive.")] float seconds,
+            [Description("Use false if something keeps moving that you don't care about, such as a TV.")] bool watchForMovement = true,
+            CancellationToken cancel = default)
+        {
+            // Unlike the other tools this also works without his body, to wait until he gets it back.
+            CheckRange("seconds", seconds, 1, MaxWaitSeconds);
+            ToolResult result = await _watcher.WaitAsync(TimeSpan.FromSeconds(seconds), watchForMovement, cancel);
+            return new ToolResult($"{result.Text}\n{DescribeStatus()}", result.Photo);
         }
 
         // ---------------------------------------------------------------- Cubes

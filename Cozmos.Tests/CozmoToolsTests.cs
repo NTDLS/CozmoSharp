@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Cozmos.Agent;
 using Cozmos.Agent.Model;
+using Cozmos.Agent.Storage;
 using Cozmos.Agent.Tools;
 using Cozmos.Library;
 
@@ -10,7 +12,13 @@ namespace Cozmos.Tests
     [TestClass]
     public class CozmoToolsTests
     {
-        private readonly ToolBox _tools = new ToolBox(new CozmoTools(new CozmoRobot()));
+        private readonly Inbox _inbox = new Inbox();
+        private readonly ToolBox _tools;
+
+        public CozmoToolsTests()
+        {
+            _tools = new ToolBox(new CozmoTools(new CozmoRobot(), _inbox));
+        }
 
         public TestContext TestContext { get; set; } = null!;
 
@@ -19,7 +27,7 @@ namespace Cozmos.Tests
         {
             string[] names =
             {
-                "get_status", "take_picture", "scan_sides", "scan_circle", "find_cube", "pick_up_cube", "put_down_cube",
+                "get_status", "take_picture", "scan_sides", "scan_circle", "wait_for_event", "find_cube", "pick_up_cube", "put_down_cube",
                 "drive", "turn", "move_head", "move_arm", "react", "set_emotion", "say", "play_chirp", "show_text",
                 "show_icon", "set_lights"
             };
@@ -55,6 +63,7 @@ namespace Cozmos.Tests
         [DataRow("take_picture", "{}", "not connected")]
         [DataRow("say", """{"text": ""}""", "between 1 and 500")]
         [DataRow("set_lights", """{"color": "Purplish"}""", "not a color")]
+        [DataRow("wait_for_event", """{"seconds": 900}""", "between 1 and 600")]
         [DataRow("fly", "{}", "no tool called fly")]
         public async Task ExplainsWhatIsWrong(string name, string arguments, string expected)
         {
@@ -66,12 +75,31 @@ namespace Cozmos.Tests
         }
 
         [TestMethod]
+        [DataRow("", "1 seconds passed")]
+        [DataRow("Hello", "The user wrote")]
+        public async Task WaitsForTheUserEvenWithoutABody(string message, string expected)
+        {
+            if (message != "")
+            {
+                _inbox.Add(message);
+            }
+            ToolCall call = new ToolCall { Name = "wait_for_event", Arguments = """{"seconds": 1}""" };
+            ToolResult result = await _tools.RunAsync(call, TestContext.CancellationToken);
+            Assert.StartsWith(expected, result.Text);
+        }
+
+        [TestMethod]
         public void OnlyMentionsToolsThatExist()
         {
             string[] names = GetTools().Select(tool => tool.GetProperty("name").GetString()!).ToArray();
-            foreach (JsonElement tool in GetTools())
+            List<string> texts = GetTools().Select(tool => tool.GetProperty("description").GetString()!).ToList();
+            texts.Add(FirstPrompts.Cozmo);
+            texts.Add(FirstPrompts.Generic);
+            texts.Add(FirstPrompts.Marvin);  // the others share his part about the body
+            texts.Add(FirstPrompts.AgentMode);
+            foreach (string text in texts)
             {
-                foreach (Match match in Regex.Matches(tool.GetProperty("description").GetString()!, "[a-z]+_[a-z_]+"))
+                foreach (Match match in Regex.Matches(text, "[a-z]+_[a-z_]+"))
                 {
                     Assert.Contains(match.Value, names);
                 }
