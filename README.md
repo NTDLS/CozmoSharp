@@ -32,7 +32,9 @@ There are two programs:
 ## What you need
 
 - A Cozmo and his charger.
-- A PC with Windows 10 or 11, and [.NET 10](https://dotnet.microsoft.com/download/dotnet/10.0).
+- A 64-bit PC with Windows 10 or 11.
+- For **Cozmos.Chat** the [WebView2 Runtime](https://go.microsoft.com/fwlink/p/?LinkId=2124703) from Microsoft, which shows the
+  chat. Windows 11 usually has it already.
 - Wi-Fi in that PC. Cozmo has his own Wi-Fi network, so the PC loses its normal one while it is connected to
   him. To keep the internet as well, use a network cable or a second Wi-Fi adapter.
 - For **Cozmos.Chat** also an AI service or server for the conversation. See [The AI models](#the-ai-models).
@@ -132,7 +134,14 @@ only need its address, which usually ends in `/v1`, and your API key.
 
 ## Starting the programs
 
-Open `Cozmos.slnx` in Visual Studio, right-click `Cozmos.Cockpit` or `Cozmos.Chat`, choose **Set as Startup Project**, and press F5.
+**If somebody gave you the `Publish` folder,** start `Cozmos.Cockpit.exe` or `Cozmos.Chat.exe` in it. You don't
+need .NET for that. Copy the whole folder, and keep all its files together. If Windows warns you about an unknown publisher, that is because the
+programs aren't signed.
+
+**To make that folder,** install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and double-click `build.bat`. It
+replaces everything in `Publish`. To share it, copy the whole folder. Your chats, settings and API key are not in it.
+
+**To work on the programs,** open `Cozmos.slnx` in Visual Studio, right-click `Cozmos.Cockpit` or `Cozmos.Chat`, choose **Set as Startup Project**, and press F5.
 Or use PowerShell in this folder:
 
 ```powershell

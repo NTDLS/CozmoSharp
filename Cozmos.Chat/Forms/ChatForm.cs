@@ -4,14 +4,17 @@ using Cozmos.Agent.Storage;
 using Cozmos.Agent.Tools;
 using Cozmos.Chat.Forms;
 using Cozmos.Library;
+using Microsoft.Web.WebView2.Core;
 using NTDLS.WinFormsHelpers;
 using System.ComponentModel;
+using System.Diagnostics;
 
 namespace Cozmos.Chat
 {
     public partial class ChatForm : Form
     {
         private const int MaxTitleLength = 40;
+        private const string WebViewDownload = "https://go.microsoft.com/fwlink/p/?LinkId=2124703";
 
         private readonly CozmoDatabase _database;
         private readonly string _webViewFolder;
@@ -71,8 +74,7 @@ namespace Cozmos.Chat
             catch (Exception exception)
             {
                 // Without the page there is nothing to work with, so say why and stop.
-                MessageBox.Show(this, $"The chat page can't be shown. Is Microsoft's WebView2 installed?\n\n{exception.Message}",
-                    Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ShowPageProblem(exception);
                 Close();
                 return;
             }
@@ -85,6 +87,27 @@ namespace Cozmos.Chat
             {
                 ShowStatus("Click Settings to choose your model server.");
             }
+        }
+
+        private void ShowPageProblem(Exception exception)
+        {
+            if (exception is WebView2RuntimeNotFoundException)
+            {
+                DialogResult answer = MessageBox.Show(this,
+                    "This PC doesn't have Microsoft's WebView2 Runtime, which shows the chat.\n\n"
+                    + "Download it from Microsoft now? Install it, and then start this program again.",
+                    Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+                if (answer == DialogResult.Yes)
+                {
+                    Process.Start(new ProcessStartInfo(WebViewDownload) { UseShellExecute = true });
+                }
+                return;
+            }
+
+            string problem = exception is DllNotFoundException
+                ? "A file of this program is missing. Copy its whole folder again."
+                : "The chat page can't be shown.";
+            MessageBox.Show(this, $"{problem}\n\n{exception.Message}", Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
 
         private async void ChatForm_FormClosing(object? sender, FormClosingEventArgs e)
