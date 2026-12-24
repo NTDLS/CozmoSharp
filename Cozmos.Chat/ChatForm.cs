@@ -1,10 +1,11 @@
-using System.ComponentModel;
 using Cozmos.Agent;
 using Cozmos.Agent.Model;
 using Cozmos.Agent.Storage;
 using Cozmos.Agent.Tools;
+using Cozmos.Chat.Forms;
 using Cozmos.Library;
 using NTDLS.WinFormsHelpers;
+using System.ComponentModel;
 
 namespace Cozmos.Chat
 {
@@ -21,6 +22,9 @@ namespace Cozmos.Chat
 
         /// <summary>The open conversation, or null for a new one that isn't saved yet.</summary>
         private Conversation? _conversation;
+
+        /// <summary>What the user chose for the new chat. Null if they weren't asked yet.</summary>
+        private int? _newPersonalityId;
 
         /// <summary>The message that is being written, or the tool that is being used.</summary>
         private ChatMessage? _unfinished;
@@ -46,7 +50,7 @@ namespace Cozmos.Chat
             _webViewFolder = webViewFolder;
             _page = new ChatPage(webView);
             _tools = new ToolBox(new CozmoTools(_robot, _inbox));
-            volumeBar.Value = Math.Clamp(database.GetVolume(_robot.VolumePercent), volumeBar.Minimum, volumeBar.Maximum);
+            toolStripProgressBarVolume.Value = Math.Clamp(database.GetVolume(_robot.VolumePercent), toolStripProgressBarVolume.Minimum, toolStripProgressBarVolume.Maximum);
             SetVolume();
         }
 
@@ -54,6 +58,8 @@ namespace Cozmos.Chat
 
         private async void ChatForm_Load(object? sender, EventArgs e)
         {
+            splitContainer2.Panel2Collapsed = true;
+
             SetControlsEnabled(false);
             try
             {
@@ -68,7 +74,6 @@ namespace Cozmos.Chat
                 return;
             }
 
-            ShowPersonalities();
             ShowSessions();
             SetControlsEnabled(true);
             OpenSession(sessionList.Items.Cast<Session>().FirstOrDefault());
@@ -94,22 +99,17 @@ namespace Cozmos.Chat
         private void ChatForm_FormClosed(object? sender, FormClosedEventArgs e)
         {
             robotTimer.Stop();
-            _database.SaveVolume(volumeBar.Value);
+            _database.SaveVolume(toolStripProgressBarVolume.Value);
             _robot.Dispose();
         }
 
         // ---------------------------------------------------------------- Cozmo
 
-        private void VolumeBar_ValueChanged(object? sender, EventArgs e)
-        {
-            SetVolume();
-        }
-
         /// <summary>He remembers it while he isn't connected.</summary>
         private void SetVolume()
         {
-            _robot.VolumePercent = volumeBar.Value;
-            volumeLabel.Text = $"Volume {volumeBar.Value}%";
+            _robot.VolumePercent = toolStripProgressBarVolume.Value;
+            //volumeLabel.Text = $"Volume {toolStripProgressBarVolume.Value}%";
         }
 
         /// <summary>Shows what he sees, and how he is.</summary>
@@ -123,7 +123,7 @@ namespace Cozmos.Chat
                 cameraPicture.Image = Image.FromStream(new MemoryStream(jpeg));
                 oldImage?.Dispose();
             }
-            robotLabel.Text = DescribeRobot();
+            toolStripStatusLabelRobotLabel.Text = DescribeRobot();
         }
 
         private string DescribeRobot()
@@ -184,18 +184,22 @@ namespace Cozmos.Chat
         private void OpenSession(Session? session)
         {
             _conversation = session == null ? null : CreateConversation(session);
+            _newPersonalityId = null;
             _page.Show(_conversation?.Messages ?? []);
 
             _isFillingLists = true;
             SelectOpenSession();
-            if (session != null)
-            {
-                personalityList.SelectedValue = session.PersonalityId;
-            }
             _isFillingLists = false;
 
             ShowTokenCount();
             messageTextBox.Focus();
+        }
+
+        /// <summary>Returns null if the user cancels.</summary>
+        private int? AskPersonality()
+        {
+            using FormNewSession form = new FormNewSession(_database.GetPersonalities());
+            return form.ShowDialog(this) == DialogResult.OK ? form.PersonalityId : null;
         }
 
         private Conversation CreateConversation(Session session)
@@ -229,35 +233,6 @@ namespace Cozmos.Chat
                 _conversation = null;
                 ShowSessions();
                 OpenSession(null);
-            }
-        }
-
-        // ---------------------------------------------------------------- Personalities and settings
-
-        private void ShowPersonalities()
-        {
-            _isFillingLists = true;
-            object? selected = personalityList.SelectedValue;
-            personalityList.DisplayMember = nameof(Personality.Name);
-            personalityList.ValueMember = nameof(Personality.Id);
-            personalityList.DataSource = _database.GetPersonalities();
-            if (selected != null)
-            {
-                personalityList.SelectedValue = selected;
-            }
-            if (personalityList.SelectedIndex < 0)
-            {
-                personalityList.SelectedIndex = 0;  // the selected one was deleted
-            }
-            _isFillingLists = false;
-        }
-
-        private void PersonalityList_SelectedIndexChanged(object? sender, EventArgs e)
-        {
-            if (!_isFillingLists && _conversation != null)
-            {
-                _conversation.Session.PersonalityId = (int)personalityList.SelectedValue!;
-                _database.SaveSession(_conversation.Session);
             }
         }
 
@@ -325,13 +300,21 @@ namespace Cozmos.Chat
                 toolStripStatusLabel.Text = "Click Settings to choose your model server first.";
                 return;
             }
+            if (_conversation == null)
+            {
+                // Not asked yet if there was no chat to open, or if the last one was deleted.
+                _newPersonalityId ??= AskPersonality();
+                if (_newPersonalityId == null)
+                {
+                    return;
+                }
+            }
             _sending = SendAsync(text, settings);
         }
 
         private async Task SendAsync(string text, ModelSettings settings)
         {
-            _conversation ??= CreateConversation(
-                _database.AddSession(MakeTitle(text), (int)personalityList.SelectedValue!));
+            _conversation ??= CreateConversation(_database.AddSession(MakeTitle(text), _newPersonalityId!.Value));
             ChatMessage? lastMessage = _conversation.Messages.LastOrDefault();
             bool isAgent = toolStripMenuItemAgent.Checked;
 
@@ -457,7 +440,7 @@ namespace Cozmos.Chat
 
         private void ShowDisconnected()
         {
-            robotLabel.Text = "Not connected";
+            toolStripStatusLabelRobotLabel.Text = "Not connected";
             cameraPicture.Image = null;
             _shownJpeg = null;
 
@@ -479,7 +462,7 @@ namespace Cozmos.Chat
             toolStripButtonConnect.Enabled = false;
             toolStripButtonDisconnect.Enabled = false;
 
-            robotLabel.Text = "Connecting...";
+            toolStripStatusLabelRobotLabel.Text = "Connecting...";
             try
             {
                 await Task.Run(_robot.Connect);
@@ -503,7 +486,12 @@ namespace Cozmos.Chat
 
         private void toolStripButtonNewChat_Click(object sender, EventArgs e)
         {
-            OpenSession(null);
+            int? personalityId = AskPersonality();
+            if (personalityId != null)
+            {
+                OpenSession(null);
+                _newPersonalityId = personalityId;
+            }
         }
 
         private void toolStripButtonSettings_Click(object sender, EventArgs e)
@@ -523,7 +511,6 @@ namespace Cozmos.Chat
             form.ShowDialog(this);
 
             // The personality of the open session may have been deleted, so read everything again.
-            ShowPersonalities();
             ShowSessions();
             OpenSession(sessionList.SelectedItem as Session);
         }
@@ -539,6 +526,36 @@ namespace Cozmos.Chat
         {
             toolStripMenuItemChat.Checked = false;
             toolStripMenuItemAgent.Checked = true;
+        }
+
+        private void toolStripButtonToggleSessionList_Click(object sender, EventArgs e)
+        {
+            splitContainer1.Panel1Collapsed = !splitContainer1.Panel1Collapsed;
+        }
+
+        private void toolStripButtonToggleSensors_Click(object sender, EventArgs e)
+        {
+            splitContainer2.Panel2Collapsed = !splitContainer2.Panel2Collapsed;
+        }
+
+        private void toolStripProgressBarVolume_Click(object sender, EventArgs e)
+        {
+            using var form = new FormVolume(_robot.VolumePercent);
+            if (form.ShowDialog(this) == DialogResult.OK)
+            {
+                toolStripProgressBarVolume.Value = Math.Clamp(form.Volume, toolStripProgressBarVolume.Minimum, toolStripProgressBarVolume.Maximum);
+                SetVolume();
+            }
+        }
+
+        private void toolStripLabelVolume_Click(object sender, EventArgs e)
+        {
+            using var form = new FormVolume(_robot.VolumePercent);
+            if (form.ShowDialog(this) == DialogResult.OK)
+            {
+                toolStripProgressBarVolume.Value = Math.Clamp(form.Volume, toolStripProgressBarVolume.Minimum, toolStripProgressBarVolume.Maximum);
+                SetVolume();
+            }
         }
     }
 }

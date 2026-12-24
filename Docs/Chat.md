@@ -13,7 +13,8 @@ In agent mode he goes on until you stop him: "guard my desk from the cat".
 3. Click **Find models**, choose one, and click **OK**.
 4. Join Cozmo's Wi-Fi network and click **Connect**. Close the API and the other app first, because only
    one program can control him. Without Cozmo you can still chat.
-5. Type a message. Enter sends it, and Shift+Enter starts a new line.
+5. Click **New chat**, and choose his personality.
+6. Type a message. Enter sends it, and Shift+Enter starts a new line.
 
 The model has to support tools. To see through his camera, it also has to accept images.
 
@@ -57,7 +58,8 @@ Check **Agent mode**, type a task, and press Enter. He works on it until you pre
 - **Personalities** are the system prompts: who he is and how he behaves. `Cozmo` is the lively default.
   There are also `Grumpy Pirate`, `Marvin` (a gloomy genius) and `Curious Android`, and `Generic` has no character
   of its own. **Add** copies the one that is open, so you can start
-  from either. Each chat remembers its own, and a change works from the next message on.
+  from either. You choose one when you start a new chat, and the chat keeps it. If you change its text, that works
+  from the next message on.
 - **Thinking** is slower. His thoughts are saved with the chat, but not sent back to the model.
 - **HTML** that the model writes is shown as plain text. Links open in your own browser.
 - **Your data** is in `%LOCALAPPDATA%\Cozmos.Chat\Cozmo.db`, an SQLite file. The API key in it is
