@@ -74,7 +74,7 @@ namespace Cozmos.Chat
 
             if (!_database.GetModelSettings().IsComplete)
             {
-                statusLabel.Text = "Click Settings to choose your model server.";
+                toolStripStatusLabel.Text = "Click Settings to choose your model server.";
             }
         }
 
@@ -121,7 +121,7 @@ namespace Cozmos.Chat
                 catch (CozmoException exception)
                 {
                     ShowDisconnected();
-                    statusLabel.Text = exception.Message;
+                    toolStripStatusLabel.Text = exception.Message;
                 }
             }
             connectButton.Enabled = true;
@@ -355,7 +355,7 @@ namespace Cozmos.Chat
             {
                 _inbox.Add(text);
                 messageTextBox.Clear();
-                statusLabel.Text = "He reads it after this step.";
+                toolStripStatusLabel.Text = "He reads it after this step.";
             }
         }
 
@@ -370,7 +370,7 @@ namespace Cozmos.Chat
             ModelSettings settings = _database.GetModelSettings();
             if (!settings.IsComplete)
             {
-                statusLabel.Text = "Click Settings to choose your model server first.";
+                toolStripStatusLabel.Text = "Click Settings to choose your model server first.";
                 return;
             }
             _sending = SendAsync(text, settings);
@@ -388,7 +388,7 @@ namespace Cozmos.Chat
             messageTextBox.Clear();
             ShowSessions();
             _busyText = isAgent ? "Cozmo works on this until you press STOP." : "Cozmo is busy...";
-            statusLabel.Text = _busyText;
+            toolStripStatusLabel.Text = _busyText;
             drawTimer.Start();
 
             _notice = "";
@@ -414,7 +414,7 @@ namespace Cozmos.Chat
             FinishSending(text, lastMessage);
             if (_notice != "")
             {
-                statusLabel.Text = _notice;
+                toolStripStatusLabel.Text = _notice;
             }
         }
 
@@ -448,7 +448,7 @@ namespace Cozmos.Chat
         private void ShowNotice(string notice)
         {
             _notice = notice;
-            statusLabel.Text = notice;
+            toolStripStatusLabel.Text = notice;
         }
 
         private void StartMessage(ChatMessage message)
@@ -459,7 +459,7 @@ namespace Cozmos.Chat
 
             // He goes on, so an earlier problem is over.
             _notice = "";
-            statusLabel.Text = _busyText;
+            toolStripStatusLabel.Text = _busyText;
         }
 
         private void FinishMessage(ChatMessage message)
@@ -486,7 +486,6 @@ namespace Cozmos.Chat
             sessionList.Enabled = enabled;
             renameButton.Enabled = enabled && _conversation != null;
             deleteButton.Enabled = enabled && _conversation != null;
-            topPanel.Enabled = enabled;
             agentCheckBox.Enabled = enabled;
             messageTextBox.PlaceholderText = enabled ? "Say something to Cozmo" : "Press Enter to tell him something while he is busy";
             sendButton.Text = enabled ? "Send" : "STOP";
@@ -498,7 +497,7 @@ namespace Cozmos.Chat
         {
             var count = (_conversation?.Session.TokenCount ?? 0) / 1000.0;
             string model = _database.GetModelSettings().ModelName;
-            statusLabel.Text = count == 0 ? model : $"{model}, {count:N2}K tk";
+            toolStripStatusLabel.Text = count == 0 ? model : $"{model}, {count:N2}K tk";
         }
 
         private static string MakeTitle(string text)
