@@ -14,7 +14,8 @@ In agent mode he goes on until you stop him: "guard my desk from the cat".
 4. Join Cozmo's Wi-Fi network and click **Connect**. Close Cozmos.Cockpit first, because only
    one program can control him. Without Cozmo you can still chat.
 5. Click **New chat**, and choose his personality.
-6. Type a message. Enter sends it, and Shift+Enter starts a new line.
+6. Type a message. Enter sends it, and Shift+Enter starts a new line. To speak instead, hold the microphone button in
+   the toolbar while you talk. Your words are added to the message box, and you send them yourself.
 
 The model has to support tools. To see through his camera, it also has to accept images.
 
@@ -75,9 +76,9 @@ Check **Agent mode**, type a task, and press Enter. He works on it until you pre
 
 ## Settings
 
-**Local Models** is the folder for the models that run on this PC. At the moment that is the one that recognizes
-people, cats and dogs. It is downloaded there if it is missing. If you change the folder while the model is already in
-use, the old one stays in use until you restart the app.
+**Local Models** is the folder for the models that run on this PC. They turn your speech into text, and recognize
+people, cats and dogs. They are downloaded there if they are missing. If you change the folder while a model is already
+in use, the old one stays in use until you restart the app.
 
 They are saved in the `Setting` table of the database. So is what the app itself remembers, such as the volume.
 To let it remember something else, add it to `AppSettings.cs`.

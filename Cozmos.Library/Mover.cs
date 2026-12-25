@@ -41,6 +41,13 @@ namespace Cozmos.Library
         /// <summary>Drives straight, and returns when done. Negative is backward.</summary>
         public MoveResult DriveDistance(float millimeters, Speed speed)
         {
+            return DriveDistance(millimeters, Speeds.GetDriveSpeed(speed));
+        }
+
+        /// <param name="millimeters">Negative is backward.</param>
+        /// <param name="wheelSpeed">Millimeters per second.</param>
+        public MoveResult DriveDistance(float millimeters, float wheelSpeed)
+        {
             int cancelCount = _cancelCount;
             lock (_oneMoveAtATime)
             {
@@ -58,7 +65,7 @@ namespace Cozmos.Library
 
                 bool Drive(float remaining)
                 {
-                    float wheels = Math.Clamp(remaining * DriveBraking, MinSpeed, Speeds.GetDriveSpeed(speed)) * Math.Sign(millimeters);
+                    float wheels = Math.Clamp(remaining * DriveBraking, MinSpeed, wheelSpeed) * Math.Sign(millimeters);
                     return _reflexes.Drive(wheels, wheels);
                 }
 
@@ -68,6 +75,13 @@ namespace Cozmos.Library
 
         /// <summary>Turns on the spot, and returns when done. Positive is left.</summary>
         public MoveResult Turn(float degrees, Speed speed)
+        {
+            return Turn(degrees, Speeds.GetTurnSpeed(speed));
+        }
+
+        /// <param name="degrees">Positive is left.</param>
+        /// <param name="wheelSpeed">Millimeters per second. One track goes forward this fast, and the other one backward.</param>
+        public MoveResult Turn(float degrees, float wheelSpeed)
         {
             int cancelCount = _cancelCount;
             lock (_oneMoveAtATime)
@@ -86,7 +100,7 @@ namespace Cozmos.Library
 
                 bool Drive(float remaining)
                 {
-                    float wheels = Math.Clamp(remaining * TurnBraking, MinSpeed, Speeds.GetTurnSpeed(speed)) * Math.Sign(degrees);
+                    float wheels = Math.Clamp(remaining * TurnBraking, MinSpeed, wheelSpeed) * Math.Sign(degrees);
                     return _reflexes.Drive(-wheels, wheels);
                 }
 

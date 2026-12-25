@@ -261,10 +261,24 @@ namespace Cozmos.Library
             return RunAlone(() => GetMover().DriveDistance(millimeters, speed));
         }
 
+        /// <param name="millimeters">Negative is backward.</param>
+        /// <param name="wheelSpeed">Millimeters per second.</param>
+        public MoveResult DriveDistance(float millimeters, float wheelSpeed)
+        {
+            return RunAlone(() => GetMover().DriveDistance(millimeters, wheelSpeed));
+        }
+
         /// <summary>Turns on the spot, and returns when done. Positive is left.</summary>
         public MoveResult Turn(float degrees, Speed speed = Speed.Normal)
         {
             return RunAlone(() => GetMover().Turn(degrees, speed));
+        }
+
+        /// <param name="degrees">Positive is left.</param>
+        /// <param name="wheelSpeed">Millimeters per second. One track goes forward this fast, and the other one backward.</param>
+        public MoveResult Turn(float degrees, float wheelSpeed)
+        {
+            return RunAlone(() => GetMover().Turn(degrees, wheelSpeed));
         }
 
         /// <summary>Stops the wheels, head and arm, and ends any move or reaction.</summary>

@@ -4,6 +4,7 @@ using Cozmos.Agent.Storage;
 using Cozmos.Agent.Tools;
 using Cozmos.Chat.Forms;
 using Cozmos.Library;
+using Cozmos.Library.Listening;
 using Microsoft.Web.WebView2.Core;
 using NTDLS.WinFormsHelpers;
 using System.ComponentModel;
@@ -20,6 +21,7 @@ namespace Cozmos.Chat
         private readonly string _webViewFolder;
         private readonly ChatPage _page;
         private readonly CozmoRobot _robot = new CozmoRobot();
+        private readonly Listener _listener = new Listener();
         private readonly Inbox _inbox = new Inbox();
         private readonly ToolBox _tools;
         private readonly AppSettings _appSettings;
@@ -42,6 +44,9 @@ namespace Cozmos.Chat
         private CancellationTokenSource? _stopReply;
         private Task _sending = Task.CompletedTask;
         private bool _isFillingLists;
+
+        /// <summary>Turns the microphone on. Null when the speak button is not held down.</summary>
+        private Task? _startListening;
 
         /// <param name="webViewFolder">Where the WebView2 keeps its own files.</param>
         public ChatForm(CozmoDatabase database, string webViewFolder)
@@ -126,6 +131,7 @@ namespace Cozmos.Chat
         {
             robotTimer.Stop();
             _robot.Dispose();
+            _listener.Dispose();
         }
 
         // ---------------------------------------------------------------- Cozmo
@@ -331,6 +337,70 @@ namespace Cozmos.Chat
                 _conversation = null;
                 ShowSessions();
                 OpenSession(null);
+            }
+        }
+
+        // ---------------------------------------------------------------- Speaking
+
+        // The microphone is only on while the button is held down. Then the words go into the message box.
+
+        private void toolStripButtonSpeakCommand_MouseDown(object? sender, MouseEventArgs e)
+        {
+            if (e.Button == MouseButtons.Left)
+            {
+                ShowStatus("Listening...");
+                _startListening = Task.Run(_listener.Start);
+            }
+        }
+
+        /// <summary>
+        /// The mouse button was let go. The MouseUp of the speak button would miss that if the mouse is
+        /// no longer on it, and then the microphone would stay on.
+        /// </summary>
+        private async void toolStrip1_MouseCaptureChanged(object? sender, EventArgs e)
+        {
+            if (_startListening == null || toolStrip1.Capture)
+            {
+                return;
+            }
+
+            Task startListening = _startListening;
+            _startListening = null;
+            toolStripButtonSpeakCommand.Enabled = false;
+            ShowStatus(SpeechModel.IsDownloaded ? "Thinking about what you said..." : "Downloading the speech model...");
+            try
+            {
+                await startListening;
+                AddSpokenText(await Task.Run(_listener.Stop));
+            }
+            catch (CozmoException exception)
+            {
+                ShowNotice(exception.Message);
+            }
+            toolStripButtonSpeakCommand.Enabled = true;
+        }
+
+        /// <summary>Adds it to what is already there, so that you can check it before you send it.</summary>
+        private void AddSpokenText(string text)
+        {
+            if (text == "")
+            {
+                ShowStatus("I did not hear anything.");
+                return;
+            }
+
+            string typed = messageTextBox.Text.TrimEnd();
+            messageTextBox.Text = typed == "" ? text : $"{typed} {text}";
+            messageTextBox.SelectionStart = messageTextBox.TextLength;
+            messageTextBox.Focus();
+
+            if (IsReplying)
+            {
+                ShowStatus(_busyText);
+            }
+            else
+            {
+                ShowTokenCount();
             }
         }
 

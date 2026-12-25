@@ -11,7 +11,7 @@ namespace Cozmos.Tests
 
         public SteeringTests()
         {
-            _steering = new Steering(_cozmo.Reflexes.Drive, _cozmo.Reflexes.Stop) { Speed = Speed.Slow };
+            _steering = new Steering(_cozmo.Reflexes.Drive, _cozmo.Reflexes.Stop) { DriveSpeed = 50 };
             _cozmo.GetReady();
         }
 
@@ -61,7 +61,8 @@ namespace Cozmos.Tests
             {
                 _steering.Press(direction);
             }
-            Assert.AreEqual((left, right), _cozmo.Wheels);
+            Assert.AreEqual(left, _cozmo.Wheels.Left, 0.01f);
+            Assert.AreEqual(right, _cozmo.Wheels.Right, 0.01f);
         }
     }
 }

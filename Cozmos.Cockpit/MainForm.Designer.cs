@@ -28,6 +28,8 @@ namespace Cozmos.Cockpit
             stopButton = new Button();
             rightButton = new Button();
             backwardButton = new Button();
+            speedLabel = new Label();
+            speedSlider = new TrackBar();
             headLabel = new Label();
             headSlider = new TrackBar();
             armLabel = new Label();
@@ -56,7 +58,6 @@ namespace Cozmos.Cockpit
             driveDistanceButton = new Button();
             angleNumber = new NumericUpDown();
             turnAngleButton = new Button();
-            speedList = new ComboBox();
             chirpList = new ComboBox();
             chirpButton = new Button();
             lightColorList = new ComboBox();
@@ -73,6 +74,7 @@ namespace Cozmos.Cockpit
             ((System.ComponentModel.ISupportInitialize)angleNumber).BeginInit();
             actionsPanel.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)volumeNumber).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)speedSlider).BeginInit();
             screenPanel.SuspendLayout();
             controlsPanel.SuspendLayout();
             SuspendLayout();
@@ -172,21 +174,43 @@ namespace Cozmos.Cockpit
             backwardButton.Text = "Back (S)";
             backwardButton.UseVisualStyleBackColor = true;
             // 
+            // speedLabel
+            // 
+            speedLabel.Location = new Point(314, 8);
+            speedLabel.Name = "speedLabel";
+            speedLabel.Size = new Size(45, 34);
+            speedLabel.TabIndex = 5;
+            speedLabel.Text = "Speed";
+            speedLabel.TextAlign = ContentAlignment.TopCenter;
+            // 
+            // speedSlider
+            // 
+            speedSlider.Location = new Point(314, 44);
+            speedSlider.Name = "speedSlider";
+            speedSlider.Size = new Size(45, 130);
+            speedSlider.TabIndex = 6;
+            speedSlider.Orientation = Orientation.Vertical;
+            speedSlider.Minimum = 20;
+            speedSlider.Maximum = 100;
+            speedSlider.Value = 70;
+            speedSlider.TickFrequency = 10;
+            speedSlider.Scroll += SpeedSlider_Scroll;
+            // 
             // headLabel
             // 
-            headLabel.Location = new Point(324, 8);
+            headLabel.Location = new Point(359, 8);
             headLabel.Name = "headLabel";
-            headLabel.Size = new Size(60, 34);
-            headLabel.TabIndex = 5;
+            headLabel.Size = new Size(45, 34);
+            headLabel.TabIndex = 7;
             headLabel.Text = "Head";
             headLabel.TextAlign = ContentAlignment.TopCenter;
             // 
             // headSlider
             // 
-            headSlider.Location = new Point(334, 44);
+            headSlider.Location = new Point(359, 44);
             headSlider.Name = "headSlider";
             headSlider.Size = new Size(45, 130);
-            headSlider.TabIndex = 6;
+            headSlider.TabIndex = 8;
             headSlider.Orientation = Orientation.Vertical;
             headSlider.Minimum = -25;
             headSlider.Maximum = 44;
@@ -195,19 +219,19 @@ namespace Cozmos.Cockpit
             // 
             // armLabel
             // 
-            armLabel.Location = new Point(384, 8);
+            armLabel.Location = new Point(403, 8);
             armLabel.Name = "armLabel";
-            armLabel.Size = new Size(60, 34);
-            armLabel.TabIndex = 7;
+            armLabel.Size = new Size(45, 34);
+            armLabel.TabIndex = 9;
             armLabel.Text = "Arm";
             armLabel.TextAlign = ContentAlignment.TopCenter;
             // 
             // armSlider
             // 
-            armSlider.Location = new Point(394, 44);
+            armSlider.Location = new Point(403, 44);
             armSlider.Name = "armSlider";
             armSlider.Size = new Size(45, 130);
-            armSlider.TabIndex = 8;
+            armSlider.TabIndex = 10;
             armSlider.Orientation = Orientation.Vertical;
             armSlider.Minimum = 32;
             armSlider.Maximum = 92;
@@ -452,15 +476,6 @@ namespace Cozmos.Cockpit
             turnAngleButton.UseVisualStyleBackColor = true;
             turnAngleButton.Click += TurnAngleButton_Click;
             // 
-            // speedList
-            // 
-            speedList.Location = new Point(378, 6);
-            speedList.Name = "speedList";
-            speedList.Size = new Size(90, 23);
-            speedList.TabIndex = 4;
-            speedList.DropDownStyle = ComboBoxStyle.DropDownList;
-            speedList.SelectionChangeCommitted += SpeedList_SelectionChangeCommitted;
-            // 
             // chirpList
             // 
             chirpList.Location = new Point(504, 6);
@@ -521,7 +536,6 @@ namespace Cozmos.Cockpit
             actionsPanel.Controls.Add(driveDistanceButton);
             actionsPanel.Controls.Add(angleNumber);
             actionsPanel.Controls.Add(turnAngleButton);
-            actionsPanel.Controls.Add(speedList);
             actionsPanel.Controls.Add(chirpList);
             actionsPanel.Controls.Add(chirpButton);
             actionsPanel.Controls.Add(lightColorList);
@@ -540,6 +554,8 @@ namespace Cozmos.Cockpit
             controlsPanel.Controls.Add(stopButton);
             controlsPanel.Controls.Add(rightButton);
             controlsPanel.Controls.Add(backwardButton);
+            controlsPanel.Controls.Add(speedLabel);
+            controlsPanel.Controls.Add(speedSlider);
             controlsPanel.Controls.Add(headLabel);
             controlsPanel.Controls.Add(headSlider);
             controlsPanel.Controls.Add(armLabel);
@@ -597,6 +613,7 @@ namespace Cozmos.Cockpit
             ((System.ComponentModel.ISupportInitialize)angleNumber).EndInit();
             actionsPanel.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)volumeNumber).EndInit();
+            ((System.ComponentModel.ISupportInitialize)speedSlider).EndInit();
             screenPanel.ResumeLayout(false);
             screenPanel.PerformLayout();
             controlsPanel.ResumeLayout(false);
@@ -618,6 +635,8 @@ namespace Cozmos.Cockpit
         private Button backwardButton;
         private Label headLabel;
         private TrackBar headSlider;
+        private Label speedLabel;
+        private TrackBar speedSlider;
         private Label armLabel;
         private TrackBar armSlider;
         private Label alertLabel;
@@ -644,7 +663,6 @@ namespace Cozmos.Cockpit
         private Button driveDistanceButton;
         private NumericUpDown angleNumber;
         private Button turnAngleButton;
-        private ComboBox speedList;
         private ComboBox chirpList;
         private Button chirpButton;
         private ComboBox lightColorList;

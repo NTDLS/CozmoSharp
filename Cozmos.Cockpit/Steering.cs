@@ -19,7 +19,14 @@ namespace Cozmos.Cockpit
             _stop = stop;
         }
 
-        public Speed Speed { get; set; } = Speed.Normal;
+        /// <summary>For driving straight, in millimeters per second.</summary>
+        public float DriveSpeed { get; set; } = Speeds.GetDriveSpeed(Speed.Normal);
+
+        /// <summary>For turning on the spot, in millimeters per second.</summary>
+        public float TurnSpeed
+        {
+            get { return DriveSpeed * Speeds.TurnFactor; }
+        }
 
         /// <summary>True if he was stopped by a danger, and the controls are still held.</summary>
         public bool IsRefused { get; private set; }
@@ -70,10 +77,8 @@ namespace Cozmos.Cockpit
 
             float forward = Amount(Direction.Forward) - Amount(Direction.Backward);
             float right = Amount(Direction.Right) - Amount(Direction.Left);
-            float driveSpeed = Speeds.GetDriveSpeed(Speed);
-            float turnSpeed = Speeds.GetTurnSpeed(Speed);
-            float leftWheel = forward * driveSpeed + right * turnSpeed;
-            float rightWheel = forward * driveSpeed - right * turnSpeed;
+            float leftWheel = forward * DriveSpeed + right * TurnSpeed;
+            float rightWheel = forward * DriveSpeed - right * TurnSpeed;
 
             if (IsRefused && leftWheel == 0 && rightWheel == 0)
             {

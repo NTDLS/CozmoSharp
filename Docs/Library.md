@@ -71,8 +71,8 @@ heading, tilt, acceleration and rotation. See `SensorState.cs`.
 
 | Member | Limits | What it does |
 |---|---|---|
-| `DriveDistance(mm, speed)` | | Drives straight. Negative is backward. |
-| `Turn(degrees, speed)` | | Turns on the spot. Positive is left. |
+| `DriveDistance(mm, speed)` | | Drives straight. Negative is backward. The speed is Slow, Normal or Fast, or a number in mm/s. |
+| `Turn(degrees, speed)` | | Turns on the spot. Positive is left. The speed works the same way. |
 | `SetHeadAngle(degrees)` | -25 to 44.5 | 0 is level. |
 | `SetArmHeight(mm)` | 32 to 92 | 32 is down. |
 | `Drive(left, right)` | 150 forward, 40 backward | Sets the wheel speeds in mm/s, for steering by hand. Call it at least every 0.4 seconds, or he stops. |

@@ -60,6 +60,19 @@ namespace Cozmos.Tests
         }
 
         [TestMethod]
+        public void TheSpeedCanAlsoBeANumber()
+        {
+            float fastest = 0;
+            _duringMove = () => fastest = Math.Max(fastest, _wheels.Right);
+            Assert.AreEqual(300, _mover.DriveDistance(300, 75f).Amount, 5);
+            Assert.AreEqual(75, fastest, 0.01f);
+
+            fastest = 0;
+            Assert.AreEqual(180, _mover.Turn(180, 45f).Amount, 6);
+            Assert.AreEqual(45, fastest, 0.01f);
+        }
+
+        [TestMethod]
         [DataRow(90f)]
         [DataRow(-90f)]
         [DataRow(360f)]

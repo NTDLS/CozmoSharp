@@ -38,8 +38,7 @@ namespace Cozmos.Cockpit
 
             AddReactionButtons();
             volumeNumber.Value = _robot.VolumePercent;
-            speedList.DataSource = Enum.GetValues<Speed>();
-            speedList.SelectedItem = _steering.Speed;
+            UseSpeedSlider();
             emotionList.DataSource = Enum.GetValues<Emotion>();
             iconList.DataSource = Enum.GetValues<Icon>();
             chirpList.DataSource = Enum.GetValues<Chirp>();
@@ -256,19 +255,15 @@ namespace Cozmos.Cockpit
         private async void DriveDistanceButton_Click(object? sender, EventArgs e)
         {
             float millimeters = (float)distanceNumber.Value;
-            await RunMove(driveDistanceButton, () => _robot.DriveDistance(millimeters, _steering.Speed));
+            float wheelSpeed = _steering.DriveSpeed;
+            await RunMove(driveDistanceButton, () => _robot.DriveDistance(millimeters, wheelSpeed));
         }
 
         private async void TurnAngleButton_Click(object? sender, EventArgs e)
         {
             float degrees = (float)angleNumber.Value;
-            await RunMove(turnAngleButton, () => _robot.Turn(degrees, _steering.Speed));
-        }
-
-        /// <summary>This is also for driving by hand.</summary>
-        private void SpeedList_SelectionChangeCommitted(object? sender, EventArgs e)
-        {
-            _steering.Speed = (Speed)speedList.SelectedItem!;
+            float wheelSpeed = _steering.TurnSpeed;
+            await RunMove(turnAngleButton, () => _robot.Turn(degrees, wheelSpeed));
         }
 
         private async Task RunMove(Button button, Func<MoveResult> move)
@@ -425,9 +420,21 @@ namespace Cozmos.Cockpit
             }
         }
 
-        // ---------------------------------------------------------------- Head and arm
+        // ---------------------------------------------------------------- Speed, head and arm
 
         // The sliders use the Scroll event, which only happens when the user moves them.
+
+        private void SpeedSlider_Scroll(object? sender, EventArgs e)
+        {
+            UseSpeedSlider();
+        }
+
+        /// <summary>The slider is a percentage of his top speed. It is for driving by hand and for set moves.</summary>
+        private void UseSpeedSlider()
+        {
+            _steering.DriveSpeed = Reflexes.MaxForwardSpeed * speedSlider.Value / 100;
+            speedLabel.Text = $"Speed {speedSlider.Value}%";
+        }
 
         private void HeadSlider_Scroll(object? sender, EventArgs e)
         {
@@ -438,7 +445,7 @@ namespace Cozmos.Cockpit
         private void ArmSlider_Scroll(object? sender, EventArgs e)
         {
             _robot.SetArmHeight(armSlider.Value);
-            armLabel.Text = $"Arm {armSlider.Value} mm";
+            armLabel.Text = $"Arm{Environment.NewLine}{armSlider.Value} mm";
         }
 
         /// <summary>Puts the slider where his head already is, without moving his head.</summary>
@@ -526,6 +533,11 @@ namespace Cozmos.Cockpit
             }
 
             speechTextBox.Clear();
+            await SayAsync(text);
+        }
+
+        private async Task SayAsync(string text)
+        {
             sayButton.Enabled = false;
             try
             {
@@ -540,7 +552,7 @@ namespace Cozmos.Cockpit
 
         // ---------------------------------------------------------------- Listening
 
-        // With this button, the microphone is only on while the button is held down.
+        // With this button, the microphone is only on while the button is held down. Then Cozmo says what he heard.
 
         private void TalkButton_MouseDown(object? sender, MouseEventArgs e)
         {
@@ -553,10 +565,12 @@ namespace Cozmos.Cockpit
             talkButton.Enabled = false;
             listenButton.Enabled = false;
             talkButton.Text = SpeechModel.IsDownloaded ? "Thinking..." : "Downloading...";
+            string text = "";
             try
             {
                 await _startListening;
-                ShowHeardText(await Task.Run(_listener.Stop));
+                text = await Task.Run(_listener.Stop);
+                ShowHeardText(text);
             }
             catch (CozmoException exception)
             {
@@ -565,6 +579,11 @@ namespace Cozmos.Cockpit
             talkButton.Text = "Hold to talk";
             talkButton.Enabled = true;
             listenButton.Enabled = true;
+
+            if (text != "")
+            {
+                await SayAsync(text);  // tells if he isn't connected
+            }
         }
 
         /// <summary>With this button, listening ends by itself when you stop talking.</summary>

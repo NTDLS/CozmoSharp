@@ -7,7 +7,7 @@ There are two programs:
 | | What it is for |
 |---|---|
 | **Cozmos.Cockpit** | **You** are in control. Drive him around, and try everything he can do. |
-| **Cozmos.Chat** | **He** gets a mind of his own. Talk with him by typing, or give him a job and let him get on with it. |
+| **Cozmos.Chat** | **He** gets a mind of his own. Talk with him by typing or speaking, or give him a job and let him get on with it. |
 
 ## What Cozmo can do
 
@@ -53,15 +53,18 @@ Only one program can use him at a time, so click **Disconnect** in the other one
 A remote control with a button for everything. It works without any AI model, except for listening to you.
 
 - **Drive** with the W, A, S and D keys or the buttons. **Space** stops him.
-- **Exact moves:** drive a number of millimeters, or turn a number of degrees, at three speeds.
-- **Head and arm:** move them with two sliders.
+- **Exact moves:** drive a number of millimeters, or turn a number of degrees.
+- **Speed, head and arm:** each has a slider. The speed is for driving by hand and for exact moves. Backward,
+  he never goes faster than 40 mm per second, because he can't sense an edge behind him.
 - **Live picture** from his camera. **Save photo** puts it in the folder `Cozmo` in your Pictures.
 - **Say:** type something, and he says it out loud.
 - **Moods and performances:** choose how he looks, or click one of the sixteen performances.
 - **His face:** show text, a symbol or your own picture.
 - **Chirps and lights:** choose a sound, or a color for the lights on his back.
-- **Listen:** talk into your PC's microphone, and see your words as text. Cozmo has no microphone himself. This is only
-  a try-out: he doesn't do what you say.
+- **Hold to talk:** hold the button and talk into your PC's microphone. When you let go, Cozmo says your words in his own voice.
+  He has no microphone himself.
+- **Listen:** the same, but it stops by itself when you stop talking, and only shows your words as text. With both, he
+  doesn't do what you say.
 - **Sensors:** see everything he feels, live.
 - **Settings:** choose the **Local Models** folder, where the model that turns speech into text is kept.
 
@@ -80,6 +83,8 @@ moves him and speaks with his voice.
 
 - **Personalities:** the lively Cozmo, a grumpy pirate, the gloomy genius Marvin, a curious android, or none at all. You can
   change them and write your own.
+- **Hold to speak:** hold the microphone button in the toolbar and talk into your PC's microphone. When you let go, your
+  words appear in the message box. Check them, and press Enter to send them.
 - **Keeps your chats,** with the photos he took, so you can go on later.
 - **Shows what he does:** every step he takes is a line in the chat.
 - **Live picture and sensors** beside the chat.
@@ -89,8 +94,8 @@ moves him and speaks with his voice.
 
 1. Click **Settings**, and type the address of your AI service or server, and the API key if it needs one.
 2. Click **Find models**, and choose one.
-3. **Local Models** is the folder for the model that recognizes people, cats and dogs. Change it if you don't want to
-   use `C:\AIModels`.
+3. **Local Models** is the folder for the models that understand speech, and recognize people, cats and dogs. Change it
+   if you don't want to use `C:\AIModels`.
 4. Click **OK**, connect to Cozmo, and start a **New Chat**.
 
 [Docs/Chat.md](Docs/Chat.md) explains everything in detail.
@@ -99,7 +104,7 @@ moves him and speaks with his voice.
 
 | Model | Used by | What it is for | Size |
 |---|---|---|---|
-| Whisper | Cozmos.Cockpit | Turns what you say into text | 148 MB |
+| Whisper | Both programs | Turns what you say into text | 148 MB |
 | D-FINE | Cozmos.Chat | Recognizes people, cats and dogs | 42 MB |
 | One that you choose | Cozmos.Chat | The conversation | Nothing to download if you use an online service |
 
@@ -120,8 +125,7 @@ curl.exe -L --fail --create-dirs -o "C:\AIModels\onnx-community\dfine_s_obj2coco
 ```
 
 To keep them somewhere else, choose another **Local Models** folder in the settings, and replace `C:\AIModels` in the
-command with it. Keep the rest of the path. Each program has its own setting: Cozmos.Cockpit for Whisper, and
-Cozmos.Chat for D-FINE.
+command with it. Keep the rest of the path. Each program has its own setting, so choose the same folder in both.
 
 **The model for the conversation doesn't have to be on your PC.** Cozmos.Chat works with any OpenAI-compatible API: an online
 service, or your own server such as [vLLM](https://docs.vllm.ai). There is nothing to download for an online service. You
