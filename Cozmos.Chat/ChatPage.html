@@ -32,27 +32,29 @@
 <script nonce="cozmo">
     const list = document.getElementById("messages");
 
-    // An agent can work all night. The older messages are still in the database.
+    // An agent can work all night, so the page only keeps this many while you are at the end.
+    // The older ones are still in the database, and come back when you scroll up.
     const maxMessages = 300;
+
+    let hasOlder = true;
+    let isWaitingForOlder = false;
 
     function isAtBottom() {
         return window.innerHeight + window.scrollY >= document.body.scrollHeight - 30;
     }
 
-    function addMessage(role) {
+    function createMessage(data) {
         const message = document.createElement("div");
-        message.className = "message " + role;
+        message.className = "message " + data.role;
         message.innerHTML =
             '<details><summary></summary><div class="details"></div></details>' +
             '<div class="text"></div><img class="photo"><div class="note"></div>';
-        list.append(message);
-        if (list.children.length > maxMessages) {
-            list.firstElementChild.remove();
-        }
+        fill(message, data);
         return message;
     }
 
     function fill(message, data) {
+        message.dataset.id = data.id;
         message.querySelector("details").hidden = data.title === "";
         message.querySelector("summary").textContent = data.title;
         message.querySelector(".details").textContent = data.details;
@@ -65,18 +67,63 @@
         message.hidden = data.title === "" && data.html === "" && data.note === "";
     }
 
-    // Everything comes from ChatPage.cs, as { action, role, title, details, html, photo, note }.
+    function removeOldest() {
+        while (list.children.length > maxMessages) {
+            list.firstElementChild.remove();
+            hasOlder = true;
+        }
+    }
+
+    function getOldestId() {
+        // A message that isn't saved has the id 0.
+        const oldest = [...list.children].find(message => message.dataset.id !== "0");
+        return oldest ? Number(oldest.dataset.id) : 0;
+    }
+
+    function askForOlder() {
+        const oldestId = getOldestId();
+        if (window.scrollY < 500 && hasOlder && !isWaitingForOlder && oldestId !== 0) {
+            isWaitingForOlder = true;
+            window.chrome.webview.postMessage(oldestId);
+        }
+    }
+
+    function showOlder(beforeId, messages) {
+        isWaitingForOlder = false;
+        if (beforeId !== getOldestId()) {
+            return;  // another chat was opened in the meantime
+        }
+        hasOlder = messages.length > 0;
+
+        // Keep what the user is reading in the same place.
+        const first = list.firstElementChild;
+        const top = first.getBoundingClientRect().top;
+        list.prepend(...messages.map(createMessage));
+        window.scrollBy(0, first.getBoundingClientRect().top - top);
+        askForOlder();
+    }
+
+    window.addEventListener("scroll", askForOlder);
+
+    // Everything comes from ChatPage.cs. A message is { id, role, title, details, html, photo, note }.
     window.chrome.webview.addEventListener("message", event => {
         const data = event.data;
         // Only follow along if the user hasn't scrolled up to read something.
-        const follow = isAtBottom() || data.role === "user";
+        const follow = data.action !== "older" && (isAtBottom() || data.message?.role === "user");
 
         if (data.action === "clear") {
             list.replaceChildren();
+            hasOlder = true;
+            isWaitingForOlder = false;
         } else if (data.action === "add") {
-            fill(addMessage(data.role), data);
+            list.append(createMessage(data.message));
+            if (follow) {
+                removeOldest();
+            }
         } else if (data.action === "update") {
-            fill(list.lastElementChild, data);
+            fill(list.lastElementChild, data.message);
+        } else if (data.action === "older") {
+            showOlder(data.beforeId, data.messages);
         }
 
         if (follow) {

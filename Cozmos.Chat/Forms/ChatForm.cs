@@ -15,6 +15,10 @@ namespace Cozmos.Chat
     public partial class ChatForm : Form
     {
         private const int MaxTitleLength = 40;
+
+        /// <summary>How many older messages appear at a time when you scroll up.</summary>
+        private const int OlderMessages = 100;
+
         private const string WebViewDownload = "https://go.microsoft.com/fwlink/p/?LinkId=2124703";
 
         private readonly CozmoDatabase _database;
@@ -58,6 +62,7 @@ namespace Cozmos.Chat
             _database = database;
             _webViewFolder = webViewFolder;
             _page = new ChatPage(webView);
+            _page.OlderNeeded += ShowOlderMessages;
             _tools = new ToolBox(new CozmoTools(_robot, _inbox));
             _appSettings = database.GetAppSettings();
             ModelFile.Folder = _appSettings.LocalModelsFolder;
@@ -289,6 +294,14 @@ namespace Cozmos.Chat
             ShowPersonality();
             ShowTokenCount();
             messageTextBox.Focus();
+        }
+
+        private void ShowOlderMessages(int beforeId)
+        {
+            if (_conversation != null)
+            {
+                _page.ShowOlder(beforeId, _database.GetOlderMessages(_conversation.Session.Id, beforeId, OlderMessages));
+            }
         }
 
         /// <summary>The one of the open chat, or the one that was chosen for a new chat.</summary>

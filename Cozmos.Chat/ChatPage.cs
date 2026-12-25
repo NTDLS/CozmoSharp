@@ -22,6 +22,9 @@ namespace Cozmos.Chat
             _webView = webView;
         }
 
+        /// <summary>The user scrolled up to the oldest message on the page. This is its id. Answer with ShowOlder.</summary>
+        public event Action<int>? OlderNeeded;
+
         /// <summary>Loads the empty page. Do this before anything else.</summary>
         /// <param name="dataFolder">Where the WebView2 keeps its own files.</param>
         public async Task LoadAsync(string dataFolder)
@@ -30,6 +33,9 @@ namespace Cozmos.Chat
             await _webView.EnsureCoreWebView2Async(environment);
             _webView.CoreWebView2.Settings.AreDevToolsEnabled = false;
             _webView.CoreWebView2.Settings.IsStatusBarEnabled = false;
+
+            _webView.CoreWebView2.WebMessageReceived += (sender, e) =>
+                OlderNeeded?.Invoke(JsonSerializer.Deserialize<int>(e.WebMessageAsJson));
 
             TaskCompletionSource loaded = new TaskCompletionSource();
             _webView.CoreWebView2.NavigationCompleted += (sender, e) => loaded.TrySetResult();
@@ -61,13 +67,25 @@ namespace Cozmos.Chat
 
         public void Add(ChatMessage message)
         {
-            Post("add", message, message.IsComplete ? "" : "(not finished)");
+            Post(new { action = "add", message = Describe(message, GetNote(message)) });
+        }
+
+        /// <summary>Puts older messages above the others. If there are none, the page stops asking.</summary>
+        /// <param name="beforeId">The id that came with OlderNeeded.</param>
+        public void ShowOlder(int beforeId, IEnumerable<ChatMessage> messages)
+        {
+            Post(new
+            {
+                action = "older",
+                beforeId,
+                messages = messages.Select(message => Describe(message, GetNote(message)))
+            });
         }
 
         /// <summary>Redraws only the last message. The others stay as they are, so nothing flickers.</summary>
         public void UpdateLast(ChatMessage message, string note)
         {
-            Post("update", message, note);
+            Post(new { action = "update", message = Describe(message, note) });
         }
 
         /// <summary>Turns what somebody said into HTML. What the user typed stays exactly as it was typed.</summary>
@@ -78,21 +96,27 @@ namespace Cozmos.Chat
                 : Markdown.ToHtml(message.Text, Pipeline);
         }
 
-        private void Post(string action, ChatMessage message, string note)
+        private static string GetNote(ChatMessage message)
+        {
+            return message.IsComplete ? "" : "(not finished)";
+        }
+
+        /// <summary>What the page needs to draw a message.</summary>
+        private static object Describe(ChatMessage message, string note)
         {
             // The use of a tool is one line that opens to show its result. Thoughts are hidden the same way.
             bool isTool = message.Role == ChatMessage.Tool;
             string thoughtsTitle = message.Thinking == "" ? "" : "💡Thoughts";
-            Post(new
+            return new
             {
-                action,
+                id = message.Id,
                 role = message.Role,
                 title = isTool ? $"🪄{message.ToolText}" : thoughtsTitle,
                 details = isTool ? message.Text : message.Thinking,
                 html = isTool ? "" : ToHtml(message),
                 photo = message.Photo == null ? "" : "data:image/jpeg;base64," + Convert.ToBase64String(message.Photo),
                 note
-            });
+            };
         }
 
         private void Post(object data)

@@ -81,6 +81,18 @@ namespace Cozmos.Agent.Storage
                 session);
         }
 
+        /// <summary>The messages right before this one, oldest first. Empty if it is the first one of the chat.</summary>
+        public List<ChatMessage> GetOlderMessages(int sessionId, int messageId, int count)
+        {
+            return _database.Query<ChatMessage>(
+                """
+                SELECT * FROM
+                    (SELECT * FROM Message WHERE SessionId = @SessionId AND Id < @MessageId ORDER BY Id DESC LIMIT @Count)
+                ORDER BY Id
+                """,
+                new { SessionId = sessionId, MessageId = messageId, Count = count });
+        }
+
         /// <summary>What the user wrote in the part that is summarized, with the newest first.</summary>
         public List<string> GetSummarizedUserTexts(Session session)
         {

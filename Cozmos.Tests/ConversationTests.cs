@@ -371,6 +371,13 @@ namespace Cozmos.Tests
             List<ChatMessage> messages = _database.GetMessages(session);
             Assert.HasCount(CozmoDatabase.MaxMessages, messages);
             Assert.AreEqual("305", messages[^1].Text);
+
+            // Scrolling up in the window reads the rest.
+            List<ChatMessage> older = _database.GetOlderMessages(session.Id, messages[0].Id, 3);
+            CollectionAssert.AreEqual(new[] { "3", "4", "5" }, older.Select(message => message.Text).ToArray());
+            older = _database.GetOlderMessages(session.Id, older[0].Id, 3);
+            CollectionAssert.AreEqual(new[] { "1", "2" }, older.Select(message => message.Text).ToArray());
+            Assert.IsEmpty(_database.GetOlderMessages(session.Id, older[0].Id, 3));
         }
 
         [TestMethod]

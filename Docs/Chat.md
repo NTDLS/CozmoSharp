@@ -69,6 +69,7 @@ Check **Agent mode**, type a task, and press Enter. He works on it until you pre
   of its own. **Add** copies the one that is open, so you can start
   from either. You choose one when you start a new chat, and the chat keeps it. If you change its text, that works
   from the next message on.
+- **Long chats:** a chat opens with its newest messages, about 300. Scroll up, and the older ones appear by themselves.
 - **Thinking** is slower. His thoughts are saved with the chat, but not sent back to the model.
 - **HTML** that the model writes is shown as plain text. Links open in your own browser.
 - **Your data** is in `%LOCALAPPDATA%\Cozmos.Chat\Cozmo.db`, an SQLite file. The API key in it is
